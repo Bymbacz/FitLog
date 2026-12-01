@@ -1,12 +1,12 @@
-# FitLog — Aplikacja do monitorowania sylwetki, diety i treningów (Android)
+# FitLogMD — Aplikacja do monitorowania sylwetki, diety i treningów (Android)
 
 ## Temat i opis merytoryczny
 Aplikacja mobilna na system Android wspierająca codzienne monitorowanie treningów, diety, nawyków oraz postępów sylwetkowych z możliwością błyskawicznego eksportu wszystkich zebranych danych do formatu **Markdown** (np. do własnych notatek, archiwizacji lub przesłania podsumowania do dietetyka/trenera).
 
 Główne założenia użytkowe:
-- **Rejestracja i import aktywności:** zapisywanie treningów siłowych (ćwiczenia, serie, powtórzenia, ciężar) oraz pływackich/cardio (dystans, czas, tempo, kalorie), a także możliwość importu sesji treningowych i dziennej aktywności z zegarka sportowego (Suunto).
-- **Moduł żywieniowy:** zapis posiłków w blokach (Śniadanie, Obiad, Kolacja, Przekąski) z automatycznym znacznikiem godziny (z opcją ręcznej edycji) oraz lokalną bazą własnych posiłków.
-- **Interaktywne statystyki i wykresy progresu:** dynamiczne wykresy masy ciała, obwodów, częstotliwości treningów, spalonych kalorii i postępu wyników z możliwością filtrowania po rodzaju aktywności (np. tylko basen, tylko siłownia) oraz płynnego przełączania widoków.
+- **Rejestracja i import aktywności:** zapisywanie treningów siłowych (ćwiczenia, serie, powtórzenia, ciężar, podgląd wyniku z poprzedniej sesji) oraz pływackich/cardio (dystans, długość basenu, styl, automatyczne przeliczanie długości i tempa na 100 m, kalorie), a także możliwość importu sesji treningowych i dziennej aktywności z zegarka sportowego (Suunto).
+- **Moduł żywieniowy:** zapis posiłków w blokach (Śniadanie, Obiad, Kolacja, Przekąski) z automatycznym znacznikiem godziny (z opcją ręcznej edycji) oraz lokalną bazą własnych posiłków do szybkiego dodawania.
+- **Interaktywne statystyki i wykresy progresu:** animowane wykresy masy ciała, obwodów, częstotliwości treningów, spalonych kalorii i postępu wyników z możliwością filtrowania po rodzaju aktywności (Wszystkie, Siłownia, Basen), zakresie czasu (7d / 30d / 90d) oraz płynnego przełączania widoków.
 - **Nawyki i dokumentacja wizualna (Timelapse):** śledzenie nawodnienia i suplementacji, bezpieczne przechowywanie zdjęć sylwetki w prywatnym magazynie aplikacji, porównanie „Przed / Po” oraz podsumowanie postępów w formie timelapse.
 - **Eksport Markdown (1 kliknięcie):** generowanie kompletnego raportu (dieta, treningi, pomiary, statystyki) z wybranego zakresu dat do schowka lub pliku `.md`.
 
@@ -17,9 +17,9 @@ Główne założenia użytkowe:
 | Warstwa | Technologia |
 |---|---|
 | **Język i UI** | Kotlin, Jetpack Compose, Material 3 (Dark Mode First) |
-| **Architektura** | MVVM + Repository Pattern, Kotlin Coroutines & Flow |
-| **Lokalna baza danych** | Room (SQLite) — pełne działanie offline |
-| **Wykresy i analityka** | Vico (natywna biblioteka wykresów dla Compose z animacjami i filtrowaniem) |
+| **Architektura** | MVVM + Repository Pattern, ręczne DI (`AppContainer`), Kotlin Coroutines & StateFlow |
+| **Lokalna baza danych** | Room (SQLite) z KSP — pełne działanie offline |
+| **Wykresy i analityka** | Autorskie animowane wykresy liniowe i słupkowe na natywnym Jetpack Compose `Canvas` |
 | **Aparat i media** | CameraX + prywatny katalog aplikacji (`filesDir`) |
 | **Integracje (zegarek / waga)** | Android Health Connect (import treningów i kroków z Suunto App oraz pomiarów z wagi VitaFit) |
 | **Powiadomienia** | WorkManager (cykliczne raporty i przypomnienia) |
@@ -30,12 +30,12 @@ Główne założenia użytkowe:
 
 | Priorytet | Funkcjonalność | Status |
 |---|---|---|
-| **MUST** | Nowoczesny interfejs w trybie ciemnym (Dark Mode) z 4 głównymi ekranami (Dziś, Trening, Dieta, Progres) | W trakcie |
-| **MUST** | Lokalna baza danych Room (SQLite) dla treningów, posiłków, pomiarów, nawyków i metadanych zdjęć | Do zrobienia |
-| **MUST** | Rejestr treningów siłowych (serie, powtórzenia, ciężar, objętość) oraz basenu/cardio (dystans, czas, kalorie) | Do zrobienia |
-| **MUST** | Moduł diety: bloki posiłków z automatyczną godziną (edytowalną) + własna baza zapisanych posiłków | Do zrobienia |
-| **MUST** | Licznik wypitej wody oraz dzienna checklista suplementów | Do zrobienia |
-| **MUST** | Pomiary wagi i obwodów ciała + dynamiczne wykresy progresu (częstotliwość treningów, kalorie, waga, obwody) z filtrowaniem po typie treningu (np. tylko basen) i płynnym przełączaniem | Do zrobienia |
+| **MUST** | Nowoczesny interfejs w trybie ciemnym (Dark Mode) z 4 głównymi ekranami (Dziś, Trening, Dieta, Progres) | Zrobione |
+| **MUST** | Lokalna baza danych Room (SQLite) dla treningów, posiłków, nawyków i pomiarów ciała | Zrobione |
+| **MUST** | Ekran główny (Dziś): bilans kalorii i makroskładników, szybki licznik wody (+250 / +500 ml) oraz checklista suplementów | Zrobione |
+| **MUST** | Moduł diety: bloki posiłków z automatyczną godziną (edytowalną) + własna baza zapisanych posiłków | Zrobione |
+| **MUST** | Rejestr treningów siłowych (serie, powtórzenia, ciężar, objętość, podpowiedź poprzedniego wyniku) oraz basenu (dystans, długości, tempo) | Zrobione |
+| **MUST** | Pomiary wagi i obwodów ciała + dynamiczne wykresy progresu (częstotliwość, kalorie, waga, obwody) z filtrowaniem i płynnym przełączaniem | Zrobione |
 | **MUST** | Zdjęcia sylwetki w prywatnym katalogu aplikacji + widok porównania „Przed / Po” i podgląd timelapse | Do zrobienia |
 | **MUST** | Kompletny eksport do Markdown (dzień / tydzień / miesiąc, wszystkie dane i podsumowania) — kopiowanie 1 kliknięciem do schowka i zapis `.md` | Do zrobienia |
 | **NICE** | Integracja z **Health Connect** — automatyczny import sesji treningowych i kroków z zegarka sportowego (Suunto) oraz wagi (VitaFit) | Planowane |
@@ -54,9 +54,16 @@ Główne założenia użytkowe:
 - Skonfigurowano projekt Android (Kotlin, Jetpack Compose, Material 3, minSdk 26).
 - Wdrożono bazowy motyw Dark Mode oraz szkielet dolnej nawigacji (Dziś, Trening, Dieta, Progres).
 
-### Tydzień 2 (Plan)
-- Implementacja schematu bazy danych Room (encje + DAO).
-- Moduł diety (bloki posiłków z godziną + baza własnych posiłków) oraz szybkie akcje na ekranie głównym (woda, suplementy).
+### Tydzień 2 (Środa — Baza danych Room oraz moduły Dziś, Dieta, Trening i Progres)
+- Wdrożono warstwę danych Room (schemat v3, encje, DAO, repozytoria oraz `AppContainer`) i spójny system komponentów UI (`FitComponents`).
+- Zbudowano ekran **Dziś**: przełącznik daty, podsumowanie kalorii i makroskładników, szybki licznik nawodnienia oraz interaktywną listę suplementów.
+- Zbudowano moduł **Diety**: 4 bloki posiłków z automatycznym znacznikiem czasu (edytowalnym) i własną bazą szablonów posiłków.
+- Zbudowano moduł **Treningów**: rejestracja siłowni (z automatycznym podglądem ostatniego wyniku danego ćwiczenia i objętością) oraz basenu (wyliczanie długości basenu i tempa na 100 m) wraz z filtrami aktywności.
+- Zbudowano moduł **Progresu**: zapis pomiarów masy ciała i obwodów oraz autorski, animowany silnik wykresów na Compose `Canvas` (wykresy liniowe i słupkowe z filtrami czasu i aktywności oraz wskaźnikiem delty postępu).
+
+### Tydzień 3 (Plan)
+- Implementacja generatora raportów **Markdown** (wybór zakresu dat, kopiowanie do schowka jednym kliknięciem, eksport pliku `.md`).
+- Implementacja modułu **zdjęć sylwetki** (CameraX, prywatny magazyn plików, porównanie „Przed / Po”, odtwarzacz timelapse).
 
 ---
 

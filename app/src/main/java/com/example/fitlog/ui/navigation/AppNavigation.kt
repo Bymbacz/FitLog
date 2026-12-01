@@ -14,11 +14,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.fitlog.di.AppContainer
+import com.example.fitlog.ui.screens.dashboard.DashboardScreen
+import com.example.fitlog.ui.screens.dashboard.DashboardViewModel
+import com.example.fitlog.ui.screens.diet.DietScreen
+import com.example.fitlog.ui.screens.diet.DietViewModel
+import com.example.fitlog.ui.screens.workout.WorkoutScreen
+import com.example.fitlog.ui.screens.workout.WorkoutViewModel
+import com.example.fitlog.ui.screens.progress.ProgressScreen
+import com.example.fitlog.ui.screens.progress.ProgressViewModel
 
 sealed class BottomNavItem(val route: String, val label: String, val icon: ImageVector) {
     data object Dashboard : BottomNavItem("dashboard", "Dziś", Icons.Rounded.Home)
@@ -28,7 +38,7 @@ sealed class BottomNavItem(val route: String, val label: String, val icon: Image
 }
 
 @Composable
-fun MainAppShell() {
+fun MainAppShell(appContainer: AppContainer) {
     val navController = rememberNavController()
     val items = listOf(
         BottomNavItem.Dashboard,
@@ -40,9 +50,7 @@ fun MainAppShell() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
 
@@ -71,24 +79,41 @@ fun MainAppShell() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(BottomNavItem.Dashboard.route) {
-                PlaceholderScreen("Dashboard — podsumowanie dnia, woda, suplementy, eksport MD")
+                val vm: DashboardViewModel = viewModel(
+                    factory = DashboardViewModel.factory(appContainer.repository)
+                )
+                DashboardScreen(
+                    viewModel = vm,
+                    onNavigateToDiet = {
+                        navController.navigate(BottomNavItem.Diet.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
             }
             composable(BottomNavItem.Workout.route) {
-                PlaceholderScreen("Trening — siłownia i basen")
+                val vm: WorkoutViewModel = viewModel(
+                    factory = WorkoutViewModel.factory(appContainer.workoutRepository)
+                )
+                WorkoutScreen(viewModel = vm)
             }
             composable(BottomNavItem.Diet.route) {
-                PlaceholderScreen("Dieta — bloki posiłków z godziną i baza posiłków")
+                val vm: DietViewModel = viewModel(
+                    factory = DietViewModel.factory(appContainer.repository)
+                )
+                DietScreen(viewModel = vm)
             }
             composable(BottomNavItem.Progress.route) {
-                PlaceholderScreen("Progres — wykresy wagi/obwodów i timelapse sylwetki")
+                val vm: ProgressViewModel = viewModel(
+                    factory = ProgressViewModel.factory(
+                        progressRepository = appContainer.progressRepository,
+                        workoutRepository = appContainer.workoutRepository
+                    )
+                )
+                ProgressScreen(viewModel = vm)
             }
         }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(text: String) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text = text, color = MaterialTheme.colorScheme.onBackground)
     }
 }
