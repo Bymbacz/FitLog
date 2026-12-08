@@ -1,11 +1,11 @@
 package com.example.fitlog.ui.screens.progress
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,10 +14,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.TrendingDown
-import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,24 +29,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.fitlog.R
 import com.example.fitlog.data.local.BodyMeasurement
+import com.example.fitlog.data.local.WorkoutType
 import com.example.fitlog.ui.components.*
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private enum class ProgressTopTab(@StringRes val labelRes: Int) {
-    CHARTS(R.string.progress_tab_charts),
-    MEASUREMENTS(R.string.progress_tab_measurements),
-    PHYSIQUE(R.string.progress_tab_physique)
-}
-
 @Composable
 fun ProgressScreen(
     viewModel: ProgressViewModel,
-    onOpenPhotoSession: () -> Unit
+    onOpenPhotoSession: () -> Unit,
+    onOpenShareSummary: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
-    var activeTab by remember { mutableStateOf(ProgressTopTab.CHARTS) }
+    val activeTab by viewModel.activeTab.collectAsState()
     var showAddMeasurementSheet by remember { mutableStateOf(false) }
     var editingMeasurement by remember { mutableStateOf<BodyMeasurement?>(null) }
 
@@ -66,18 +62,14 @@ fun ProgressScreen(
     ) {
         // Nagłówek + szybki przycisk dodania pomiaru
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.progress_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+            ScreenTopHeader(title = stringResource(R.string.progress_title)) {
+                IconButton(onClick = onOpenShareSummary) {
+                    Icon(
+                        Icons.Rounded.Share,
+                        contentDescription = stringResource(R.string.share_monthly_title),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
                 FilledTonalButton(
                     onClick = { showAddMeasurementSheet = true },
                     shape = RoundedCornerShape(12.dp),
@@ -95,13 +87,22 @@ fun ProgressScreen(
 
         // 3 główne zakładki: Wykresy | Pomiary | Sylwetka
         item {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                ProgressTopTab.entries.forEachIndexed { idx, tab ->
-                    SegmentedButton(
+            SecondaryTabRow(
+                selectedTabIndex = ProgressTopTab.entries.indexOf(activeTab),
+                containerColor = MaterialTheme.colorScheme.background,
+                divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.7.dp) }
+            ) {
+                ProgressTopTab.entries.forEach { tab ->
+                    Tab(
                         selected = activeTab == tab,
-                        onClick = { activeTab = tab },
-                        shape = SegmentedButtonDefaults.itemShape(idx, ProgressTopTab.entries.size),
-                        label = { Text(stringResource(tab.labelRes), maxLines = 1, softWrap = false) }
+                        onClick = { viewModel.setActiveTab(tab) },
+                        text = {
+                            Text(
+                                text = stringResource(tab.labelRes),
+                                fontWeight = if (activeTab == tab) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                        }
                     )
                 }
             }
@@ -132,40 +133,31 @@ fun ProgressScreen(
                             }
                         }
 
+                        // Pasek rozwijanych filtrów (Zakres czasu + opcjonalnie Aktywność)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "ZAKRES CZASU",
-                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            TimeRangeDropdownButton(
+                                selectedRange = state.timeRange,
+                                onSelectRange = { viewModel.setTimeRange(it) }
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TimeRange.entries.forEach { range ->
-                                    FilterChip(
-                                        selected = state.timeRange == range,
-                                        onClick = { viewModel.setTimeRange(range) },
-                                        label = {
-                                            Text(
-                                                text = range.label.replace(" dni", "d"),
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
-                                        },
-                                        shape = RoundedCornerShape(10.dp)
-                                    )
-                                }
+                            if (state.category == ProgressCategory.WORKOUTS) {
+                                ActivityFilterButton(
+                                    selectedTypes = state.selectedActivityTypes,
+                                    onApplyFilter = { viewModel.setActivityFilter(it) }
+                                )
                             }
                         }
                     }
                 }
 
+                // Podfiltry metryk (Waga/Pas/Klatka... albo Częstotliwość/Kalorie/Progres)
                 item {
                     AnimatedContent(
                         targetState = state.category,
-                        transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
+                        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
                         label = "SubFiltersTransition"
                     ) { category ->
                         if (category == ProgressCategory.BODY) {
@@ -180,39 +172,35 @@ fun ProgressScreen(
                                 }
                             }
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ActivityFilterButton(
-                                    selectedTypes = state.selectedActivityTypes,
-                                    onApplyFilter = { viewModel.setActivityFilter(it) }
-                                )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(WorkoutChartMetric.entries) { metric ->
-                                        FilterChip(
-                                            selected = state.workoutMetric == metric,
-                                            onClick = { viewModel.setWorkoutMetric(metric) },
-                                            label = { Text(metric.label) },
-                                            shape = RoundedCornerShape(10.dp)
-                                        )
-                                    }
+                            val availableMetrics = if (state.selectedActivityTypes.size == 1) {
+                                WorkoutChartMetric.entries
+                            } else {
+                                listOf(WorkoutChartMetric.DURATION, WorkoutChartMetric.FREQUENCY, WorkoutChartMetric.CALORIES)
+                            }
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(availableMetrics) { metric ->
+                                    FilterChip(
+                                        selected = state.workoutMetric == metric,
+                                        onClick = { viewModel.setWorkoutMetric(metric) },
+                                        label = { Text(metric.label) },
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
                                 }
                             }
                         }
                     }
                 }
 
+                // Główna karta wykresu
                 item {
                     FitCard {
                         SectionHeader(title = state.chartTitle)
                         Spacer(Modifier.height(8.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 text = state.headlineValue,
-                                fontSize = 26.sp,
+                                fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -231,16 +219,18 @@ fun ProgressScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            imageVector = if (delta.startsWith("-")) Icons.Rounded.TrendingDown else Icons.Rounded.TrendingUp,
+                                            imageVector = if (delta.startsWith("-")) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
                                             contentDescription = null,
                                             tint = badgeColor,
                                             modifier = Modifier.size(14.dp)
                                         )
-                                        Spacer(Modifier.width(4.dp))
+                                        Spacer(Modifier.width(5.dp))
                                         Text(
                                             text = delta,
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                            color = badgeColor
+                                            color = badgeColor,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
@@ -254,16 +244,19 @@ fun ProgressScreen(
                                 state.chartTitle,
                                 state.isLineChart,
                                 state.chartPoints,
+                                state.trendValues,
                                 state.chartUnit
                             ),
-                            transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(180)) },
+                            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
                             label = "ChartContentTransition"
                         ) { target ->
                             if (target.isLineChart) {
                                 AnimatedLineChart(
                                     points = target.points,
                                     lineColor = activeAccent,
-                                    unit = target.unit
+                                    unit = target.unit,
+                                    allowNegative = false,
+                                    trendValues = target.trendValues.takeIf { it.isNotEmpty() }
                                 )
                             } else {
                                 AnimatedBarChart(
@@ -278,7 +271,21 @@ fun ProgressScreen(
 
                 if (state.category == ProgressCategory.WORKOUTS) {
                     item {
-                        StrengthAnalyticsCard(allWorkouts = state.allWorkouts)
+                        ActivityHeatmapCard(
+                            insights = state.insights,
+                            onUpdateWeeklyGoal = { viewModel.updateWeeklyWorkoutGoal(it) }
+                        )
+                    }
+                    when (val singleSport = state.selectedActivityTypes.singleOrNull()) {
+                        null -> {
+                            item { DisciplineBreakdownCard(workoutsInRange = state.filteredWorkoutsInRange) }
+                        }
+                        WorkoutType.STRENGTH -> {
+                            item { StrengthAnalyticsCard(allWorkouts = state.allWorkouts) }
+                        }
+                        else -> {
+                            item { DisciplinePrCard(type = singleSport, allWorkouts = state.allWorkouts) }
+                        }
                     }
                 }
             }
@@ -310,19 +317,13 @@ fun ProgressScreen(
 
                 if (state.measurementsHistory.isEmpty()) {
                     item {
-                        FitCard {
-                            Text(
-                                text = "Brak zapisanych pomiarów ciała.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Kliknij „+ Pomiar” w prawym górnym rogu, aby zapisać dzisiejszą wagę lub obwody.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        EmptyStateCard(
+                            icon = Icons.Rounded.MonitorWeight,
+                            title = stringResource(R.string.empty_measurements_title),
+                            description = stringResource(R.string.empty_measurements_desc),
+                            actionLabel = stringResource(R.string.empty_measurements_cta),
+                            onAction = { showAddMeasurementSheet = true }
+                        )
                     }
                 } else {
                     items(state.measurementsHistory.take(30), key = { it.id }) { item ->
@@ -373,10 +374,89 @@ fun ProgressScreen(
     }
 }
 
+@Composable
+private fun TimeRangeDropdownButton(
+    selectedRange: TimeRange,
+    onSelectRange: (TimeRange) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        Surface(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { expanded = true },
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.DateRange,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = selectedRange.shortLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Icon(
+                    Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            TimeRange.entries.forEach { range ->
+                val isSelected = range == selectedRange
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = range.label,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else null,
+                    onClick = {
+                        onSelectRange(range)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
 private data class QuadChartKey(
     val title: String,
     val isLineChart: Boolean,
     val points: List<ChartPoint>,
+    val trendValues: List<Float>,
     val unit: String
 )
 
@@ -425,11 +505,21 @@ private fun MeasurementHistoryRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = dateStr,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = dateStr,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (measurement.source == "HEALTH_CONNECT") {
+                        Icon(
+                            Icons.Rounded.MonitorWeight,
+                            contentDescription = "Health Connect",
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = parts,

@@ -33,6 +33,7 @@ import com.example.fitlog.R
 import com.example.fitlog.data.local.PoseType
 import com.example.fitlog.data.local.ProgressPhoto
 import com.example.fitlog.data.photo.TimelapseVideoExporter
+import com.example.fitlog.ui.components.EmptyStateCard
 import com.example.fitlog.ui.components.FitCard
 import com.example.fitlog.ui.components.SectionHeader
 import kotlinx.coroutines.delay
@@ -130,23 +131,13 @@ fun PhysiqueTabContent(
         when (subMode) {
             PhysiqueSubMode.GALLERY -> {
                 if (filteredAsc.isEmpty()) {
-                    FitCard {
-                        Text(
-                            text = stringResource(R.string.physique_empty_title),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.physique_empty_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.physique_gallery_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                    if (photos.isEmpty()) {
+                        EmptyStateCard(
+                            icon = Icons.Rounded.PhotoCamera,
+                            title = stringResource(R.string.empty_photos_title),
+                            description = stringResource(R.string.empty_photos_desc),
+                            actionLabel = stringResource(R.string.empty_photos_cta),
+                            onAction = onStartPhotoSession
                         )
                     }
                 } else {

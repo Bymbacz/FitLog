@@ -177,4 +177,119 @@
     <string name="strength_best_set">Najlepsza seria</string>
 
     <string name="session_no_pose_in_ref">Brak wykrytej sylwetki na poprzednim zdjęciu — dopasuj do nakładki</string>
+
+    <!-- Pakiet 2: Płyny i ręczne kroki -->
+    <string name="hydration_add_drink">+ Napój</string>
+    <string name="drink_sheet_title">Dodaj napój</string>
+    <string name="drink_volume_label">Objętość (ml)</string>
+    <string name="drink_include_diet">Wlicz kalorie i makro do Diety</string>
+    <string name="drink_save_btn">Dodaj %1$d ml</string>
+    <string name="steps_edit_title">Edytuj kroki</string>
+    <string name="steps_input_label">Liczba kroków</string>
+    <string name="steps_quick_add">Szybkie dodanie</string>
+
+    <!-- Pakiet 2: Auto-sync Health Connect i godziny powiadomień -->
+    <string name="settings_hc_auto_sync">Automatyczna synchronizacja</string>
+    <string name="settings_hc_auto_sync_desc">Przy otwarciu aplikacji oraz w tle co 6 godzin</string>
+    <string name="settings_hc_last_sync">Ostatnia synchronizacja: %1$s</string>
+    <string name="settings_hc_last_sync_never">Ostatnia synchronizacja: brak</string>
+    <string name="settings_notif_weekly_custom">%1$s, %2$s · kliknij, aby zmienić</string>
+    <string name="settings_notif_monthly_custom">Ostatni dzień miesiąca, %1$s · kliknij, aby zmienić</string>
+    <string name="settings_notif_daily_custom">Codziennie, %1$s · kliknij, aby zmienić</string>
+    <string name="settings_notif_pick_time">Ustaw porę przypomnienia</string>
+
+    <!-- Pakiet 3: Dieta 2.0 -->
+    <string name="diet_copy_yesterday">Z wczoraj</string>
+    <string name="diet_search_placeholder_local">Szukaj po nazwie lub producencie…</string>
+    <string name="diet_unit_label">Jednostka</string>
+    <string name="diet_quantity_label">Ilość</string>
+    <string name="diet_grams_label">Ilość (g)</string>
+    <string name="diet_ml_label">Objętość (ml)</string>
+    <string name="diet_servings_label">Liczba porcji</string>
+    <string name="diet_include_fluids">Wlicz do dziennych płynów (%1$d ml)</string>
+    <string name="diet_mode_per_100">Na 100 g / ml</string>
+    <string name="diet_mode_per_serving">Gotowa porcja</string>
+    <string name="diet_brand_label">Producent / marka (opcjonalnie)</string>
+    <string name="diet_package_weight_label">Opakowanie / szt. (g lub ml)</string>
+    <string name="diet_eaten_now_label">Zjedzona ilość teraz (g lub ml)</string>
+    <string name="diet_is_liquid_label">Produkt płynny (ml) — wlicz do nawodnienia</string>
+    <string name="diet_save_base_100">Zapisz w Mojej bazie (na 100 g/ml)</string>
+
+    <!-- Pakiet 4: Ścianka, personalizacja dyscyplin, kalistenika, Streak & Heatmapa -->
+    <string name="climbing_grade_label">Najwyższa wycena (opcjonalnie)</string>
+    <string name="climbing_scale_sport">Lina (5a–8a)</string>
+    <string name="climbing_scale_boulder">Boulder (1–10)</string>
+    <string name="strength_choose_exercise">Wybierz ćwiczenie</string>
+    <string name="strength_search_exercise">Szukaj ćwiczenia…</string>
+    <string name="strength_pr_reps">Rekord serii (PR)</string>
+    <string name="strength_max_session_reps">Maks. w sesji</string>
+    <string name="strength_sessions_count">Sesje</string>
+    <string name="breakdown_title">Podział aktywności</string>
+    <string name="discipline_pr_title">Rekordy · %1$s</string>
+    <string name="streak_heatmap_title">Regularność · 12 tygodni</string>
+    <string name="streak_daily_label">Seria nawyków</string>
+    <string name="streak_weekly_label">Seria treningów</string>
+    <string name="streak_days_value">%1$d dni</string>
+    <string name="streak_weeks_value">%1$d tyg.</string>
+    <string name="streak_this_week_progress">Ten tydzień: %1$d/%2$d</string>
+    <string name="heatmap_legend_less">Mniej</string>
+    <string name="heatmap_legend_more">Trening</string>
+    <string name="settings_weekly_workout_goal">Cel treningów / tydzień</string>
+
+    <!-- Karta podsumowania miesiąca (PNG) -->
+    <string name="share_monthly_title">Podsumowanie miesiąca</string>
+    <string name="share_monthly_format">Format grafiki</string>
+    <string name="share_monthly_stories">Stories (9:16)</string>
+    <string name="share_monthly_post">Post (4:5)</string>
+    <string name="share_monthly_include_photos">Dołącz zestawienie zdjęć (Przed / Po)</string>
+    <string name="share_monthly_btn">Wygeneruj i udostępnij PNG</string>
+    <string name="share_monthly_generating">Generowanie grafiki…</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Pomiń</string>
+    <string name="onboarding_next">Dalej</string>
+    <string name="onboarding_back">Wstecz</string>
+    <string name="onboarding_finish">Zaczynamy!</string>
+
+    <string name="onboarding_s1_title">Wszystko w jednym miejscu</string>
+    <string name="onboarding_s1_desc">Śledź kalorie, nawodnienie, kroki, treningi i sylwetkę w spójnym widoku dnia. Wszystkie dane zapisujesz lokalnie w telefonie i w każdej chwili wyeksportujesz do Markdown lub kopii JSON.</string>
+
+    <string name="onboarding_s2_title">Szybka dieta i płyny</string>
+    <string name="onboarding_s2_desc">Skanuj kody kreskowe, szukaj produktów w bazie Open Food Facts PL i zapisuj ulubione w Mojej bazie na 100 g/ml z miarami domowymi (opakowanie, łyżka, szklanka). Kawa i izotoniki mogą jednocześnie zasilać płyny i kalorie.</string>
+
+    <string name="onboarding_s3_title">Treningi i inteligentna sylwetka</string>
+    <string name="onboarding_s3_desc">Loguj 10 dyscyplin (m.in. plany siłowe ze stoperem przerw, basen z tempem /100m, ściankę 1–10). W zakładce Sylwetka zrobisz powtarzalną sesję Przód/Bok/Tył z nakładką z poprzedniego zdjęcia i wygenerujesz Timelapse MP4.</string>
+
+    <string name="onboarding_s4_title">Dopasuj cele na start</string>
+    <string name="onboarding_s4_desc">Ustaw podstawowe cele — w dowolnym momencie zmienisz je później w Ustawieniach.</string>
+    <string name="onboarding_hc_connect">Połącz z Health Connect (zegarek / waga)</string>
+    <string name="onboarding_hc_connected">Połączono z Health Connect ✓</string>
+    <string name="settings_replay_onboarding">Pokaż wprowadzenie ponownie</string>
+
+    <!-- Dyskretne wskazówki w pustych stanach (Empty States) -->
+    <string name="empty_workouts_title">Brak zapisanych treningów</string>
+    <string name="empty_workouts_desc">Dodaj siłownię, basen, ściankę albo podepnij zegarek w Ustawieniach (Health Connect), aby treningi wpadały automatycznie.</string>
+    <string name="empty_workouts_cta">Dodaj pierwszą aktywność</string>
+
+    <string name="empty_plans_title">Stwórz swój pierwszy plan</string>
+    <string name="empty_plans_desc">Ułóż zestaw ćwiczeń (np. Push / Pull / FBW), a podczas treningu odhaczaj serie krok po kroku ze stoperem przerw i podglądem ostatnich ciężarów.</string>
+    <string name="empty_plans_cta">Utwórz plan siłowy</string>
+
+    <string name="empty_my_base_title">Twoja baza produktów jest pusta</string>
+    <string name="empty_my_base_desc">Dodaj własny produkt na 100 g/ml, zeskanuj kod kreskowy albo wyszukaj go w zakładce „Online PL” i zaznacz zapis w Mojej bazie.</string>
+    <string name="empty_my_base_cta_custom">Dodaj własny</string>
+    <string name="empty_my_base_cta_online">Szukaj Online PL</string>
+
+    <string name="empty_measurements_title">Brak pomiarów ciała</string>
+    <string name="empty_measurements_desc">Zapisz dzisiejszą wagę lub obwody, aby uruchomić wykres progresu z 7-dniową linią trendu. Możesz też podpiąć wagę przez Health Connect.</string>
+    <string name="empty_measurements_cta">Zapisz pierwszy pomiar</string>
+
+    <string name="empty_photos_title">Zacznij dokumentację sylwetki</string>
+    <string name="empty_photos_desc">Zrób pierwszą sesję Przód / Bok / Tył z prywatnym zapisem w aplikacji (lub podepnij zdjęcia z galerii). Przy kolejnej sesji nakładka pomoże stanąć identycznie.</string>
+    <string name="empty_photos_cta">Rozpocznij sesję zdjęciową</string>
+
+    <string name="share_monthly_theme">Styl tła</string>
+    <string name="share_monthly_save_gallery">Zapisz</string>
+    <string name="share_monthly_saved_gallery">Zapisano w Galerii (Pictures/FitLog) ✓</string>
+    <string name="share_monthly_share_now">Udostępnij</string>
 </resources>

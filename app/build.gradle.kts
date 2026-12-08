@@ -26,12 +26,34 @@ android {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            ndk {
+                abiFilters += listOf("arm64-v8a")
+            }
         }
     }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // Wycinamy x86 / x86_64 (emulatory) i stare 32-bitowe armeabi-v7a.
+            // Wszystkie współczesne smartfony (Samsung S-series, Pixel, Xiaomi itp.) używają arm64-v8a.
+            // W trybie debug ten filtr NIE działa, więc emulator na PC nadal będzie Ci działał!
+            ndk {
+                abiFilters += listOf("arm64-v8a")
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
     buildFeatures {
         compose = true
     }
@@ -79,5 +101,4 @@ dependencies {
     // WorkManager (cykliczne powiadomienia w tle)
     implementation(libs.androidx.work.runtime.ktx)
     // ML Kit Barcode Scanning (skaner kodów kreskowych pod Open Food Facts)
-    implementation(libs.barcode.scanning)
-}
+    implementation(libs.play.services.mlkit.barcode.scanning)}

@@ -133,8 +133,10 @@ fun ActiveWorkoutScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0),
                 title = {
                     Column {
                         Text(plan.plan.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)

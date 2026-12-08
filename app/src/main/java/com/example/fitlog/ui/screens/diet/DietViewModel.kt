@@ -11,11 +11,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalTime
 
 data class DietUiState(
     val selectedDate: LocalDate = LocalDate.now(),
     val mealsByBlock: Map<MealBlock, List<MealEntry>> = emptyMap(),
+    val yesterdayCountsByBlock: Map<MealBlock, Int> = emptyMap(),
     val templates: List<MealTemplate> = emptyList(),
     val totalKcal: Int = 0,
     val totalProtein: Int = 0,
@@ -30,15 +30,16 @@ class DietViewModel(private val repository: FitLogRepository) : ViewModel() {
 
     val uiState: StateFlow<DietUiState> = selectedDate
         .flatMapLatest { date ->
+            val epochDay = date.toEpochDay()
             combine(
-                repository.observeMealsForDay(date.toEpochDay()),
+                repository.observeMealsForDay(epochDay),
+                repository.observeMealsForDay(epochDay - 1L),
                 repository.observeMealTemplates()
-            ) { meals, templates ->
+            ) { meals, yesterdayMeals, templates ->
                 DietUiState(
                     selectedDate = date,
-                    mealsByBlock = MealBlock.entries.associateWith { block ->
-                        meals.filter { it.block == block }
-                    },
+                    mealsByBlock = meals.groupBy { it.block },
+                    yesterdayCountsByBlock = yesterdayMeals.groupingBy { it.block }.eachCount(),
                     templates = templates,
                     totalKcal = meals.sumOf { it.kcal },
                     totalProtein = meals.sumOf { it.proteinG },
@@ -54,68 +55,18 @@ class DietViewModel(private val repository: FitLogRepository) : ViewModel() {
         )
 
     fun shiftDay(days: Long) {
-        val next = selectedDate.value.plusDays(days)
-        if (!next.isAfter(LocalDate.now())) {
-            selectedDate.value = next
-        }
-    }
-
-    fun addMeal(
-        block: MealBlock,
-        name: String,
-        hour: Int,
-        minute: Int,
-        kcal: Int,
-        proteinG: Int,
-        carbsG: Int,
-        fatG: Int,
-        saveAsTemplate: Boolean
-    ) {
-        if (name.isBlank()) return
-        val minutesOfDay = hour.coerceIn(0, 23) * 60 + minute.coerceIn(0, 59)
-        viewModelScope.launch {
-            repository.addMeal(
-                entry = MealEntry(
-                    dateEpochDay = selectedDate.value.toEpochDay(),
-                    timeMinutesOfDay = minutesOfDay,
-                    block = block,
-                    name = name.trim(),
-                    kcal = kcal.coerceAtLeast(0),
-                    proteinG = proteinG.coerceAtLeast(0),
-                    carbsG = carbsG.coerceAtLeast(0),
-                    fatG = fatG.coerceAtLeast(0)
-                ),
-                saveAsTemplate = saveAsTemplate
-            )
-        }
-    }
-
-    fun quickAddFromTemplate(block: MealBlock, template: MealTemplate) {
-        val now = LocalTime.now()
-        addMeal(
-            block = block,
-            name = template.name,
-            hour = now.hour,
-            minute = now.minute,
-            kcal = template.kcal,
-            proteinG = template.proteinG,
-            carbsG = template.carbsG,
-            fatG = template.fatG,
-            saveAsTemplate = false
-        )
-    }
-
-    fun deleteMeal(entry: MealEntry) {
-        viewModelScope.launch { repository.deleteMeal(entry) }
-    }
-
-    fun deleteTemplate(template: MealTemplate) {
-        viewModelScope.launch { repository.deleteMealTemplate(template) }
+        selectDate(selectedDate.value.plusDays(days))
     }
 
     fun selectDate(date: LocalDate) {
         if (!date.isAfter(LocalDate.now())) {
             selectedDate.value = date
+        }
+    }
+
+    fun copyBlockFromYesterday(block: MealBlock) {
+        viewModelScope.launch {
+            repository.copyBlockFromPreviousDay(selectedDate.value.toEpochDay(), block)
         }
     }
 
@@ -134,6 +85,10 @@ class DietViewModel(private val repository: FitLogRepository) : ViewModel() {
                 )
             )
         }
+    }
+
+    fun deleteMeal(entry: MealEntry) {
+        viewModelScope.launch { repository.deleteMeal(entry) }
     }
 
     companion object {

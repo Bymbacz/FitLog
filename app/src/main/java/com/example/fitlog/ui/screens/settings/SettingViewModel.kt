@@ -1,5 +1,6 @@
 package com.example.fitlog.ui.screens.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -26,8 +27,8 @@ class SettingsViewModel(
     private val prefsRepository: UserPreferencesRepository,
     val healthConnectManager: HealthConnectManager,
     private val reminderScheduler: ReminderScheduler,
-    private val onClearAllData: suspend () -> Unit,
-    private val backupManager: BackupManager
+    private val backupManager: BackupManager,
+    private val onClearAllData: suspend () -> Unit
 ) : ViewModel() {
 
     val preferences: StateFlow<UserPreferences> = prefsRepository.preferencesFlow
@@ -42,15 +43,29 @@ class SettingsViewModel(
     )
     val healthState: StateFlow<HealthUiState> = _healthState.asStateFlow()
 
+    private val _backupStatusMessage = MutableStateFlow<String?>(null)
+    val backupStatusMessage: StateFlow<String?> = _backupStatusMessage.asStateFlow()
+
     init {
         refreshHealthPermissions()
     }
 
-    fun refreshHealthPermissions() {
+    fun refreshHealthPermissions(syncIfGranted: Boolean = false) {
         viewModelScope.launch {
             val availability = healthConnectManager.checkAvailability()
             val granted = healthConnectManager.hasAllPermissions()
             _healthState.update { it.copy(availability = availability, hasPermissions = granted) }
+            if (granted && syncIfGranted) {
+                healthConnectManager.scheduleBackgroundSync(preferences.value.autoHealthSyncEnabled)
+                syncHealthConnectNow()
+            }
+        }
+    }
+
+    fun toggleAutoHealthSync(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepository.updateAutoHealthSync(enabled)
+            healthConnectManager.scheduleBackgroundSync(enabled)
         }
     }
 
@@ -78,28 +93,56 @@ class SettingsViewModel(
         fatG: Int,
         waterMl: Int,
         stepsGoal: Int,
+        weeklyWorkoutGoal: Int,
         poolLengthM: Int
     ) {
         viewModelScope.launch {
-            prefsRepository.updateGoals(kcal, proteinG, carbsG, fatG, waterMl, stepsGoal, poolLengthM)
+            prefsRepository.updateGoals(
+                kcal = kcal,
+                proteinG = proteinG,
+                carbsG = carbsG,
+                fatG = fatG,
+                waterMl = waterMl,
+                stepsGoal = stepsGoal,
+                weeklyWorkoutGoal = weeklyWorkoutGoal,
+                poolLengthM = poolLengthM
+            )
         }
     }
 
     fun updateReminders(weekly: Boolean, monthly: Boolean, daily: Boolean) {
         viewModelScope.launch {
             prefsRepository.updateReminders(weekly, monthly, daily)
-            reminderScheduler.syncSchedules(weekly, monthly, daily)
+            val updated = prefsRepository.preferencesFlow.first()
+            reminderScheduler.syncSchedules(updated)
         }
     }
 
-    fun clearAllData() {
-        viewModelScope.launch { onClearAllData() }
+    fun updateWeeklySchedule(dayOfWeek: Int, hour: Int, minute: Int) {
+        viewModelScope.launch {
+            prefsRepository.updateWeeklyReminderSchedule(dayOfWeek, hour, minute)
+            val updated = prefsRepository.preferencesFlow.first()
+            reminderScheduler.syncSchedules(updated)
+        }
     }
 
-    private val _backupStatusMessage = MutableStateFlow<String?>(null)
-    val backupStatusMessage: StateFlow<String?> = _backupStatusMessage.asStateFlow()
+    fun updateMonthlySchedule(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            prefsRepository.updateMonthlyReminderSchedule(hour, minute)
+            val updated = prefsRepository.preferencesFlow.first()
+            reminderScheduler.syncSchedules(updated)
+        }
+    }
 
-    fun exportBackup(uri: android.net.Uri, successMsg: String, errorPrefix: String) {
+    fun updateDailySchedule(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            prefsRepository.updateDailyReminderSchedule(hour, minute)
+            val updated = prefsRepository.preferencesFlow.first()
+            reminderScheduler.syncSchedules(updated)
+        }
+    }
+
+    fun exportBackup(uri: Uri, successMsg: String, errorPrefix: String) {
         viewModelScope.launch {
             val res = backupManager.exportToUri(uri)
             _backupStatusMessage.value = res.fold(
@@ -109,7 +152,7 @@ class SettingsViewModel(
         }
     }
 
-    fun importBackup(uri: android.net.Uri, successMsg: String, errorPrefix: String) {
+    fun importBackup(uri: Uri, successMsg: String, errorPrefix: String) {
         viewModelScope.launch {
             val res = backupManager.importFromUri(uri)
             _backupStatusMessage.value = res.fold(
@@ -119,13 +162,21 @@ class SettingsViewModel(
         }
     }
 
+    fun clearAllData() {
+        viewModelScope.launch { onClearAllData() }
+    }
+
+    fun replayOnboarding() {
+        viewModelScope.launch { prefsRepository.resetOnboarding() }
+    }
+
     companion object {
         fun factory(
             prefsRepository: UserPreferencesRepository,
             healthConnectManager: HealthConnectManager,
             reminderScheduler: ReminderScheduler,
-            onClearAllData: suspend () -> Unit,
-            backupManager: BackupManager
+            backupManager: BackupManager,
+            onClearAllData: suspend () -> Unit
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -133,8 +184,8 @@ class SettingsViewModel(
                     prefsRepository,
                     healthConnectManager,
                     reminderScheduler,
-                    onClearAllData,
-                    backupManager
+                    backupManager,
+                    onClearAllData
                 ) as T
             }
         }

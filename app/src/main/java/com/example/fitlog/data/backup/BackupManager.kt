@@ -47,6 +47,10 @@ class BackupManager(
                             put("carbsG", t.carbsG)
                             put("fatG", t.fatG)
                             put("allowedBlocks", t.allowedBlocks.joinToString(",") { it.name })
+                            put("brand", t.brand)
+                            put("defaultServingG", t.defaultServingG)
+                            put("isPer100Unit", t.isPer100Unit)
+                            put("isLiquid", t.isLiquid)
                         })
                     }
                 })
@@ -109,6 +113,7 @@ class BackupManager(
                             put("caloriesBurned", s.caloriesBurned)
                             put("distanceMeters", s.distanceMeters)
                             put("subtypeTag", s.subtypeTag)
+                            put("peakGrade", s.peakGrade)
                             put("notes", s.notes)
                             put("source", s.source)
                             s.externalId?.let { put("externalId", it) }
@@ -208,7 +213,11 @@ class BackupManager(
                                 proteinG = o.getInt("proteinG"),
                                 carbsG = o.getInt("carbsG"),
                                 fatG = o.getInt("fatG"),
-                                allowedBlocks = converters.toMealBlockSet(o.optString("allowedBlocks"))
+                                allowedBlocks = converters.toMealBlockSet(o.optString("allowedBlocks")),
+                                brand = o.optString("brand", ""),
+                                defaultServingG = o.optInt("defaultServingG", 100),
+                                isPer100Unit = o.optBoolean("isPer100Unit", false),
+                                isLiquid = o.optBoolean("isLiquid", false),
                             )
                         )
                     }
@@ -286,6 +295,7 @@ class BackupManager(
                                 caloriesBurned = o.optInt("caloriesBurned", 0),
                                 distanceMeters = o.optInt("distanceMeters", 0),
                                 subtypeTag = o.optString("subtypeTag", ""),
+                                peakGrade = o.optString("peakGrade", ""),
                                 notes = o.optString("notes", ""),
                                 source = o.optString("source", "MANUAL"),
                                 externalId = o.optString("externalId").ifBlank { null }

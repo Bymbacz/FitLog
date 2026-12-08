@@ -8,6 +8,9 @@ import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.example.fitlog.data.local.*
 import com.example.fitlog.data.preferences.UserPreferencesRepository
 import com.example.fitlog.data.repository.FitLogRepository
@@ -15,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.*
+import java.util.concurrent.TimeUnit
 
 enum class HealthConnectAvailability {
     AVAILABLE,
@@ -64,6 +68,38 @@ class HealthConnectManager(
         }.getOrDefault(false)
     }
 
+    /**
+     * Planuje lub anuluje cichą synchronizację w tle co 6 godzin.
+     */
+    fun scheduleBackgroundSync(enabled: Boolean) {
+        val wm = WorkManager.getInstance(context)
+        if (!enabled) {
+            wm.cancelUniqueWork(WORK_BG_HEALTH_SYNC)
+            return
+        }
+        val request = PeriodicWorkRequestBuilder<HealthSyncWorker>(6, TimeUnit.HOURS).build()
+        wm.enqueueUniquePeriodicWork(
+            WORK_BG_HEALTH_SYNC,
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    /**
+     * Cicha auto-synchronizacja wywoływana przy otwarciu aplikacji (z limitem częstotliwości).
+     */
+    suspend fun syncIfStale(minIntervalMinutes: Long = 15L) {
+        val prefs = prefsRepository.preferencesFlow.first()
+        if (!prefs.autoHealthSyncEnabled) return
+        if (!hasAllPermissions()) return
+
+        val now = System.currentTimeMillis()
+        val elapsedMs = now - prefs.lastHealthSyncMillis
+        if (elapsedMs < minIntervalMinutes * 60_000L) return
+
+        syncLastDays(days = 14)
+    }
+
     suspend fun syncLastDays(days: Long = 14): Result<HealthSyncResult> = withContext(Dispatchers.IO) {
         runCatching {
             val client = clientOrNull() ?: error("Health Connect niedostępny")
@@ -78,7 +114,7 @@ class HealthConnectManager(
             val startInstant = startDate.atStartOfDay(zone).toInstant()
             val endInstant = Instant.now()
 
-            // 1. KROKI DZIENNE (agregowane przez Health Connect bez duplikatów)
+            // 1. KROKI DZIENNE (preserveHigher = true chroni ręczne korekty użytkownika)
             var stepDaysUpdated = 0
             val stepsBuckets = runCatching {
                 client.aggregateGroupByPeriod(
@@ -97,7 +133,7 @@ class HealthConnectManager(
                 val count = bucket.result[StepsRecord.COUNT_TOTAL]?.toInt() ?: 0
                 if (count > 0) {
                     val epochDay = bucket.startTime.toLocalDate().toEpochDay()
-                    fitLogRepository.updateSteps(epochDay, count)
+                    fitLogRepository.updateSteps(epochDay, count, preserveHigher = true)
                     stepDaysUpdated++
                 }
             }
@@ -145,7 +181,6 @@ class HealthConnectManager(
                         .toInt()
                         .coerceAtLeast(1)
 
-                    // Dociągamy kalorie i dystans z okna czasowego tej konkretnej sesji
                     val sessionStats = runCatching {
                         client.aggregate(
                             AggregateRequest(
@@ -194,11 +229,17 @@ class HealthConnectManager(
                 }
             }
 
+            prefsRepository.updateLastHealthSyncMillis(System.currentTimeMillis())
+
             HealthSyncResult(
                 workoutsImported = workoutsImported,
                 weightsImported = weightsImported,
                 stepDaysUpdated = stepDaysUpdated
             )
         }
+    }
+
+    companion object {
+        private const val WORK_BG_HEALTH_SYNC = "fitlog_bg_health_connect_sync"
     }
 }

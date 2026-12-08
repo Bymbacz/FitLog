@@ -15,6 +15,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.fitlog.MainActivity
 import com.example.fitlog.R
+import com.example.fitlog.data.preferences.UserPreferencesRepository
+import kotlinx.coroutines.flow.first
 
 class ReminderWorker(
     private val appContext: Context,
@@ -24,6 +26,17 @@ class ReminderWorker(
     override suspend fun doWork(): Result {
         val type = inputData.getString(KEY_TYPE) ?: TYPE_WEEKLY
         showNotification(type)
+
+        // Po wysłaniu powiadomienia miesięcznego od razu planujemy kolejny koniec miesiąca kalendarzowego
+        if (type == TYPE_MONTHLY) {
+            val prefs = UserPreferencesRepository(appContext).preferencesFlow.first()
+            if (prefs.monthlyReminderEnabled) {
+                ReminderScheduler(appContext).scheduleMonthlyEndOfMonth(
+                    prefs.monthlyReminderHour,
+                    prefs.monthlyReminderMinute
+                )
+            }
+        }
         return Result.success()
     }
 

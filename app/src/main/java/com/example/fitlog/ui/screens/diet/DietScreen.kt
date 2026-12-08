@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +25,7 @@ import com.example.fitlog.data.local.MealBlock
 import com.example.fitlog.data.local.MealEntry
 import com.example.fitlog.ui.components.DateSwitcherBar
 import com.example.fitlog.ui.components.FitCard
+import com.example.fitlog.ui.components.ScreenTopHeader
 
 @Composable
 fun DietScreen(
@@ -38,6 +40,9 @@ fun DietScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            ScreenTopHeader(title = "Dieta")
+        }
         item {
             DateSwitcherBar(
                 selectedDate = state.selectedDate,
@@ -63,10 +68,13 @@ fun DietScreen(
 
         items(MealBlock.entries) { block ->
             val meals = state.mealsByBlock[block].orEmpty()
+            val yesterdayCount = state.yesterdayCountsByBlock[block] ?: 0
             MealBlockCard(
                 block = block,
                 meals = meals,
+                yesterdayCount = yesterdayCount,
                 onAddClick = { onOpenAddMeal(state.selectedDate.toEpochDay(), block) },
+                onCopyYesterday = { viewModel.copyBlockFromYesterday(block) },
                 onEditMeal = { mealToEdit = it },
                 onDeleteMeal = { viewModel.deleteMeal(it) }
             )
@@ -105,11 +113,16 @@ private fun CompactStat(label: String, value: String) {
 private fun MealBlockCard(
     block: MealBlock,
     meals: List<MealEntry>,
+    yesterdayCount: Int,
     onAddClick: () -> Unit,
+    onCopyYesterday: () -> Unit,
     onEditMeal: (MealEntry) -> Unit,
     onDeleteMeal: (MealEntry) -> Unit
 ) {
     val blockKcal = meals.sumOf { it.kcal }
+    val blockProtein = meals.sumOf { it.proteinG }
+    val blockCarbs = meals.sumOf { it.carbsG }
+    val blockFat = meals.sumOf { it.fatG }
 
     FitCard {
         Row(
@@ -117,31 +130,65 @@ private fun MealBlockCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = block.label,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    text = if (meals.isEmpty()) "Brak wpisów" else "$blockKcal kcal",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                if (meals.isEmpty()) {
+                    Text(
+                        text = "Brak wpisów",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = "$blockKcal kcal  ·  B ${blockProtein}g · W ${blockCarbs}g · T ${blockFat}g",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
-            FilledTonalIconButton(
-                onClick = onAddClick,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                    contentColor = MaterialTheme.colorScheme.primary
-                )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Dodaj posiłek")
+                if (yesterdayCount > 0) {
+                    TextButton(
+                        onClick = onCopyYesterday,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.ContentCopy,
+                            contentDescription = stringResource(R.string.diet_copy_yesterday),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.diet_copy_yesterday),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+                FilledTonalIconButton(
+                    onClick = onAddClick,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                        contentColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Dodaj posiłek")
+                }
             }
         }
 
         if (meals.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.7.dp)
+            Spacer(Modifier.height(4.dp))
             meals.forEachIndexed { idx, meal ->
                 Row(
                     modifier = Modifier

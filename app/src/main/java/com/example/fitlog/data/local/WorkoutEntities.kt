@@ -53,6 +53,7 @@ data class WorkoutSession(
     val caloriesBurned: Int = 0,
     val distanceMeters: Int = 0,     // dla biegania, roweru, nart, łyżew, gór itp.
     val subtypeTag: String = "",     // np. Ścianka: "Obwody", "Maksy", "Technika"
+    val peakGrade: String = "",
     val notes: String = "",
     val source: String = "MANUAL",    // "MANUAL" lub "HEALTH_CONNECT"
     val externalId: String? = null

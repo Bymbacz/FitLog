@@ -166,7 +166,8 @@ class WorkoutViewModel(
         distanceMeters: Int,
         subtypeTag: String,
         notes: String,
-        dateEpochDay: Long
+        dateEpochDay: Long,
+        peakGrade: String = ""
     ) {
         viewModelScope.launch {
             repository.saveGenericActivity(
@@ -177,7 +178,8 @@ class WorkoutViewModel(
                 caloriesBurned = caloriesBurned,
                 distanceMeters = distanceMeters,
                 subtypeTag = subtypeTag,
-                notes = notes
+                notes = notes,
+                peakGrade = peakGrade
             )
         }
     }
@@ -202,7 +204,8 @@ class WorkoutViewModel(
         caloriesBurned: Int,
         distanceMeters: Int,
         subtypeTag: String,
-        notes: String
+        notes: String,
+        peakGrade: String = ""
     ) {
         viewModelScope.launch {
             val updatedSession = existing.session.copy(
@@ -212,7 +215,8 @@ class WorkoutViewModel(
                 caloriesBurned = caloriesBurned.coerceAtLeast(0),
                 distanceMeters = distanceMeters.coerceAtLeast(0),
                 subtypeTag = subtypeTag.trim(),
-                notes = notes.trim()
+                notes = notes.trim(),
+                peakGrade = peakGrade.trim()
             )
             val updatedSwim = existing.swimmingDetail?.copy(distanceMeters = distanceMeters.coerceAtLeast(0))
             repository.updateWorkoutSession(updatedSession, updatedSwim)

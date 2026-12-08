@@ -85,4 +85,16 @@ interface FitLogDao {
 
     @Query("SELECT * FROM supplement_logs")
     suspend fun getAllSupplementLogsOnce(): List<SupplementLog>
+
+    @Query("SELECT * FROM meal_entries WHERE dateEpochDay = :epochDay AND block = :block ORDER BY timeMinutesOfDay ASC")
+    suspend fun getMealsForDayAndBlockOnce(epochDay: Long, block: MealBlock): List<MealEntry>
+
+    @Query("SELECT DISTINCT dateEpochDay FROM meal_entries WHERE dateEpochDay >= :sinceEpochDay")
+    fun observeMealDaysSince(sinceEpochDay: Long): Flow<List<Long>>
+
+    @Query("SELECT dateEpochDay FROM daily_habits WHERE dateEpochDay >= :sinceEpochDay AND (waterMl > 0 OR stepsCount > 0)")
+    fun observeHabitDaysSince(sinceEpochDay: Long): Flow<List<Long>>
+
+    @Query("SELECT DISTINCT dateEpochDay FROM supplement_logs WHERE dateEpochDay >= :sinceEpochDay")
+    fun observeSupplementDaysSince(sinceEpochDay: Long): Flow<List<Long>>
 }

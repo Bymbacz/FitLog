@@ -150,6 +150,7 @@ class MarkdownReportGenerator(
                 } else {
                     if (s.subtypeTag.isNotBlank()) appendLine("- Typ sesji: **${s.subtypeTag}**")
                     if (s.distanceMeters > 0) appendLine("- Dystans: **%.2f km**".format(s.distanceMeters / 1000.0))
+                    if (s.peakGrade.isNotBlank()) appendLine("- Najwyższa wycena: **${s.peakGrade}**")
                 }
             }
         }

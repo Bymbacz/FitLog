@@ -70,3 +70,39 @@ object PolishExerciseCatalog {
         WorkoutType.SWIMMING -> listOf("Kraul", "Żabka", "Grzbiet", "Mieszany")
     }
 }
+
+object ClimbingGrades {
+    val sportGrades: List<String> = listOf(
+        "4a", "4b", "4c", "5a", "5b", "5c",
+        "6a", "6a+", "6b", "6b+", "6c", "6c+",
+        "7a", "7a+", "7b", "7b+", "7c", "7c+", "8a", "8a+", "8b"
+    )
+
+    val boulderGrades: List<String> = (1..10).map { it.toString() }
+
+    fun isBoulderGrade(grade: String): Boolean {
+        val clean = grade.trim()
+        val num = clean.toIntOrNull()
+        return num != null && num in 1..10 || clean.startsWith("V", ignoreCase = true)
+    }
+
+    fun boulderNumberOrNull(grade: String): Int? {
+        val clean = grade.trim()
+        clean.toIntOrNull()?.takeIf { it in 1..10 }?.let { return it }
+        if (clean.startsWith("V", ignoreCase = true)) {
+            return clean.drop(1).toIntOrNull()?.coerceIn(1, 10)
+        }
+        return null
+    }
+
+    /**
+     * Porównywalny indeks trudności do wyznaczania rekordu PR i wykresu progresu.
+     */
+    fun rankOf(grade: String): Int {
+        val clean = grade.trim()
+        boulderNumberOrNull(clean)?.let { return it * 2 }
+        val sportIdx = sportGrades.indexOfFirst { it.equals(clean, ignoreCase = true) }
+        if (sportIdx >= 0) return sportIdx + 1
+        return 0
+    }
+}

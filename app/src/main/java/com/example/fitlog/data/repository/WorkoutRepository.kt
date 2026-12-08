@@ -100,7 +100,8 @@ class WorkoutRepository(private val workoutDao: WorkoutDao) {
         caloriesBurned: Int,
         distanceMeters: Int,
         subtypeTag: String,
-        notes: String
+        notes: String,
+        peakGrade: String = ""
     ) {
         workoutDao.insertSession(
             WorkoutSession(
@@ -111,7 +112,8 @@ class WorkoutRepository(private val workoutDao: WorkoutDao) {
                 caloriesBurned = caloriesBurned.coerceAtLeast(0),
                 distanceMeters = distanceMeters.coerceAtLeast(0),
                 subtypeTag = subtypeTag.trim(),
-                notes = notes.trim()
+                notes = notes.trim(),
+                peakGrade = peakGrade.trim()
             )
         )
     }

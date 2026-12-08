@@ -177,4 +177,119 @@
     <string name="strength_best_set">Best set</string>
 
     <string name="session_no_pose_in_ref">No pose found on reference photo — align manually to overlay</string>
+
+    <!-- Package 2: Drinks & manual steps -->
+    <string name="hydration_add_drink">+ Drink</string>
+    <string name="drink_sheet_title">Add drink</string>
+    <string name="drink_volume_label">Volume (ml)</string>
+    <string name="drink_include_diet">Include calories &amp; macros in Diet</string>
+    <string name="drink_save_btn">Add %1$d ml</string>
+    <string name="steps_edit_title">Edit steps</string>
+    <string name="steps_input_label">Step count</string>
+    <string name="steps_quick_add">Quick add</string>
+
+    <!-- Package 2: Health Connect auto-sync & custom reminder times -->
+    <string name="settings_hc_auto_sync">Automatic sync</string>
+    <string name="settings_hc_auto_sync_desc">On app open and in background every 6 hours</string>
+    <string name="settings_hc_last_sync">Last sync: %1$s</string>
+    <string name="settings_hc_last_sync_never">Last sync: never</string>
+    <string name="settings_notif_weekly_custom">%1$s, %2$s · tap to change</string>
+    <string name="settings_notif_monthly_custom">Last day of month, %1$s · tap to change</string>
+    <string name="settings_notif_daily_custom">Daily, %1$s · tap to change</string>
+    <string name="settings_notif_pick_time">Set reminder time</string>
+
+    <!-- Package 3: Diet 2.0 -->
+    <string name="diet_copy_yesterday">Copy yesterday</string>
+    <string name="diet_search_placeholder_local">Search by name or brand…</string>
+    <string name="diet_unit_label">Unit</string>
+    <string name="diet_quantity_label">Amount</string>
+    <string name="diet_grams_label">Amount (g)</string>
+    <string name="diet_ml_label">Volume (ml)</string>
+    <string name="diet_servings_label">Servings</string>
+    <string name="diet_include_fluids">Count toward daily fluids (%1$d ml)</string>
+    <string name="diet_mode_per_100">Per 100 g / ml</string>
+    <string name="diet_mode_per_serving">Single serving</string>
+    <string name="diet_brand_label">Brand / manufacturer (optional)</string>
+    <string name="diet_package_weight_label">Package / piece (g or ml)</string>
+    <string name="diet_eaten_now_label">Amount eaten now (g or ml)</string>
+    <string name="diet_is_liquid_label">Liquid product (ml) — count as fluids</string>
+    <string name="diet_save_base_100">Save to My Base (per 100 g/ml)</string>
+
+    <!-- Package 4: Climbing, discipline PRs, calisthenics, Streak & Heatmap -->
+    <string name="climbing_grade_label">Peak grade (optional)</string>
+    <string name="climbing_scale_sport">Route (5a–8a)</string>
+    <string name="climbing_scale_boulder">Boulder (1–10)</string>
+    <string name="strength_choose_exercise">Choose exercise</string>
+    <string name="strength_search_exercise">Search exercise…</string>
+    <string name="strength_pr_reps">Set PR (reps)</string>
+    <string name="strength_max_session_reps">Max per session</string>
+    <string name="strength_sessions_count">Sessions</string>
+    <string name="breakdown_title">Activity breakdown</string>
+    <string name="discipline_pr_title">Records · %1$s</string>
+    <string name="streak_heatmap_title">Consistency · 12 weeks</string>
+    <string name="streak_daily_label">Habit streak</string>
+    <string name="streak_weekly_label">Workout streak</string>
+    <string name="streak_days_value">%1$d days</string>
+    <string name="streak_weeks_value">%1$d wks</string>
+    <string name="streak_this_week_progress">This week: %1$d/%2$d</string>
+    <string name="heatmap_legend_less">Less</string>
+    <string name="heatmap_legend_more">Workout</string>
+    <string name="settings_weekly_workout_goal">Weekly workout goal</string>
+
+    <!-- Monthly Summary Share Card (PNG) -->
+    <string name="share_monthly_title">Monthly Summary</string>
+    <string name="share_monthly_format">Image format</string>
+    <string name="share_monthly_stories">Stories (9:16)</string>
+    <string name="share_monthly_post">Post (4:5)</string>
+    <string name="share_monthly_include_photos">Include Before / After photos</string>
+    <string name="share_monthly_btn">Generate &amp; Share PNG</string>
+    <string name="share_monthly_generating">Rendering image…</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_finish">Get started!</string>
+
+    <string name="onboarding_s1_title">Everything in one place</string>
+    <string name="onboarding_s1_desc">Track calories, hydration, steps, workouts and physique in one clean daily view. All data stays private on your phone with 1-tap Markdown export and JSON backup.</string>
+
+    <string name="onboarding_s2_title">Fast diet &amp; fluids logging</string>
+    <string name="onboarding_s2_desc">Scan barcodes, search Open Food Facts and save favorites to My Base per 100 g/ml with household units (pack, spoon, glass). Coffee and drinks can log fluids and calories together.</string>
+
+    <string name="onboarding_s3_title">Workouts &amp; guided physique</string>
+    <string name="onboarding_s3_desc">Log 10+ sports including strength plans with rest timer, swimming pace and climbing grades. Capture aligned Front/Side/Back sessions with Ghost Overlay and export MP4 timelapses.</string>
+
+    <string name="onboarding_s4_title">Set your starting goals</string>
+    <string name="onboarding_s4_desc">Configure your daily targets — you can adjust everything later in Settings.</string>
+    <string name="onboarding_hc_connect">Connect Health Connect (watch / scale)</string>
+    <string name="onboarding_hc_connected">Connected to Health Connect ✓</string>
+    <string name="settings_replay_onboarding">Show onboarding again</string>
+
+    <!-- Empty States -->
+    <string name="empty_workouts_title">No workouts logged yet</string>
+    <string name="empty_workouts_desc">Log strength, swimming, climbing or connect Health Connect in Settings to import sessions automatically.</string>
+    <string name="empty_workouts_cta">Add first activity</string>
+
+    <string name="empty_plans_title">Create your first plan</string>
+    <string name="empty_plans_desc">Build a routine (e.g. Push / Pull / Full Body) and run guided sessions with rest timer and previous weight hints.</string>
+    <string name="empty_plans_cta">Create strength plan</string>
+
+    <string name="empty_my_base_title">Your product base is empty</string>
+    <string name="empty_my_base_desc">Add a custom product per 100 g/ml, scan a barcode, or search Online PL and save items to My Base.</string>
+    <string name="empty_my_base_cta_custom">Add custom</string>
+    <string name="empty_my_base_cta_online">Search Online PL</string>
+
+    <string name="empty_measurements_title">No body measurements yet</string>
+    <string name="empty_measurements_desc">Log today\'s weight or circumferences to unlock your progress chart and 7-day trend line.</string>
+    <string name="empty_measurements_cta">Log first measurement</string>
+
+    <string name="empty_photos_title">Start your physique log</string>
+    <string name="empty_photos_desc">Capture a guided Front / Side / Back session stored privately in-app (or link gallery photos). Next time, Ghost Overlay will help you align identically.</string>
+    <string name="empty_photos_cta">Start photo session</string>
+
+    <string name="share_monthly_theme">Card style</string>
+    <string name="share_monthly_save_gallery">Save</string>
+    <string name="share_monthly_saved_gallery">Saved to Gallery (Pictures/FitLog) ✓</string>
+    <string name="share_monthly_share_now">Share</string>
 </resources>

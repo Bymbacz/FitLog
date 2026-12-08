@@ -38,8 +38,21 @@ class FitLogRepository(private val dao: FitLogDao) {
 
     suspend fun addWater(epochDay: Long, deltaMl: Int) {
         val current = dao.getDailyHabitsOnce(epochDay) ?: DailyHabits(dateEpochDay = epochDay)
-        val updated = current.copy(waterMl = (current.waterMl + deltaMl).coerceAtLeast(0))
-        dao.upsertDailyHabits(updated)
+        val updatedMl = (current.waterMl + deltaMl).coerceAtLeast(0)
+        dao.upsertDailyHabits(current.copy(waterMl = updatedMl))
+    }
+
+    suspend fun logDrink(
+        epochDay: Long,
+        volumeMl: Int,
+        mealEntry: MealEntry?
+    ) {
+        if (volumeMl > 0) {
+            addWater(epochDay, volumeMl)
+        }
+        if (mealEntry != null) {
+            dao.insertMeal(mealEntry)
+        }
     }
 
     fun observeActiveSupplements(): Flow<List<SupplementItem>> = dao.observeActiveSupplements()
@@ -69,10 +82,45 @@ class FitLogRepository(private val dao: FitLogDao) {
         }
     }
 
-    suspend fun updateSteps(epochDay: Long, steps: Int) {
+    suspend fun updateSteps(epochDay: Long, steps: Int, preserveHigher: Boolean = false) {
         val current = dao.getDailyHabitsOnce(epochDay) ?: DailyHabits(dateEpochDay = epochDay)
-        dao.upsertDailyHabits(current.copy(stepsCount = steps.coerceAtLeast(0)))
+        val cleanSteps = steps.coerceAtLeast(0)
+        val finalSteps = if (preserveHigher) maxOf(current.stepsCount, cleanSteps) else cleanSteps
+        dao.upsertDailyHabits(current.copy(stepsCount = finalSteps))
+    }
+
+    suspend fun addSteps(epochDay: Long, deltaSteps: Int) {
+        val current = dao.getDailyHabitsOnce(epochDay) ?: DailyHabits(dateEpochDay = epochDay)
+        val updated = (current.stepsCount + deltaSteps).coerceAtLeast(0)
+        dao.upsertDailyHabits(current.copy(stepsCount = updated))
     }
 
     suspend fun updateMeal(entry: MealEntry) = dao.insertMeal(entry)
+
+    suspend fun addMealWithExtras(
+        entry: MealEntry,
+        templateToSave: MealTemplate? = null,
+        liquidVolumeMl: Int = 0
+    ) {
+        dao.insertMeal(entry)
+        if (templateToSave != null) {
+            dao.insertMealTemplate(templateToSave)
+        }
+        if (liquidVolumeMl > 0) {
+            addWater(entry.dateEpochDay, liquidVolumeMl)
+        }
+    }
+
+    suspend fun copyBlockFromPreviousDay(targetEpochDay: Long, block: MealBlock): Int {
+        val previousMeals = dao.getMealsForDayAndBlockOnce(targetEpochDay - 1L, block)
+        previousMeals.forEach { old ->
+            dao.insertMeal(
+                old.copy(
+                    id = 0L,
+                    dateEpochDay = targetEpochDay
+                )
+            )
+        }
+        return previousMeals.size
+    }
 }

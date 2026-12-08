@@ -1,10 +1,17 @@
 package com.example.fitlog.ui.screens.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,20 +19,32 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.health.connect.client.PermissionController
+import com.example.fitlog.R
+import com.example.fitlog.data.health.HealthConnectAvailability
 import com.example.fitlog.data.preferences.AppThemePreset
 import com.example.fitlog.ui.components.FitCard
 import com.example.fitlog.ui.components.SectionHeader
-import com.example.fitlog.R
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private enum class EditingReminderType { WEEKLY, MONTHLY, DAILY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,43 +53,67 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val prefs by viewModel.preferences.collectAsState()
+    val healthState by viewModel.healthState.collectAsState()
+    val backupMsg by viewModel.backupStatusMessage.collectAsState()
+    val context = LocalContext.current
 
     var kcalText by remember(prefs.kcalGoal) { mutableStateOf(prefs.kcalGoal.toString()) }
     var proteinText by remember(prefs.proteinGoalG) { mutableStateOf(prefs.proteinGoalG.toString()) }
     var carbsText by remember(prefs.carbsGoalG) { mutableStateOf(prefs.carbsGoalG.toString()) }
     var fatText by remember(prefs.fatGoalG) { mutableStateOf(prefs.fatGoalG.toString()) }
     var waterText by remember(prefs.waterGoalMl) { mutableStateOf(prefs.waterGoalMl.toString()) }
+    var stepsGoalText by remember(prefs.stepsGoal) { mutableStateOf(prefs.stepsGoal.toString()) }
+    var weeklyGoalText by remember(prefs.weeklyWorkoutGoal) { mutableStateOf(prefs.weeklyWorkoutGoal.toString()) }
     var poolLength by remember(prefs.defaultPoolLengthM) { mutableIntStateOf(prefs.defaultPoolLengthM) }
 
     var showSavedBanner by remember { mutableStateOf(false) }
     var showClearConfirmDialog by remember { mutableStateOf(false) }
+    var editingReminder by remember { mutableStateOf<EditingReminderType?>(null) }
 
-    val healthState by viewModel.healthState.collectAsState()
-    var stepsGoalText by remember(prefs.stepsGoal) { mutableStateOf(prefs.stepsGoal.toString()) }
-
-    val hcPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.health.connect.client.PermissionController.createRequestPermissionResultContract()
+    val hcPermissionLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract()
     ) { _ ->
-        viewModel.refreshHealthPermissions()
+        viewModel.refreshHealthPermissions(syncIfGranted = true)
     }
 
-    val notifPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { /* uprawnienie odświeżone */ }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    val exportedText = stringResource(R.string.settings_backup_exported)
+    val importedText = stringResource(R.string.settings_backup_imported)
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) viewModel.exportBackup(uri, exportedText, "Błąd:")
+    }
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.importBackup(uri, importedText, "Błąd:")
+    }
+
+    fun ensureNotifPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0),
                 title = { Text("Ustawienia", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Wróć")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { innerPadding ->
@@ -136,6 +179,17 @@ fun SettingsScreen(
 
                     Spacer(Modifier.height(10.dp))
 
+                    OutlinedTextField(
+                        value = weeklyGoalText,
+                        onValueChange = { weeklyGoalText = it.filter(Char::isDigit); showSavedBanner = false },
+                        label = { Text(stringResource(R.string.settings_weekly_workout_goal)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = proteinText,
@@ -194,8 +248,9 @@ fun SettingsScreen(
                                 carbsG = carbsText.toIntOrNull() ?: prefs.carbsGoalG,
                                 fatG = fatText.toIntOrNull() ?: prefs.fatGoalG,
                                 waterMl = waterText.toIntOrNull() ?: prefs.waterGoalMl,
-                                poolLengthM = poolLength,
-                                stepsGoal = stepsGoalText.toIntOrNull() ?: prefs.stepsGoal
+                                stepsGoal = stepsGoalText.toIntOrNull() ?: prefs.stepsGoal,
+                                weeklyWorkoutGoal = weeklyGoalText.toIntOrNull() ?: prefs.weeklyWorkoutGoal,
+                                poolLengthM = poolLength
                             )
                             showSavedBanner = true
                         },
@@ -212,25 +267,25 @@ fun SettingsScreen(
                 }
             }
 
-            // 3. INTEGRACJA: HEALTH CONNECT (SUUNTO + VITAFIT)
+            // 3. INTEGRACJA: HEALTH CONNECT (AUTO-SYNC + RĘCZNE ODŚWIEŻENIE)
             item {
                 FitCard {
-                    SectionHeader(title = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_hc_section))
+                    SectionHeader(title = stringResource(R.string.settings_hc_section))
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_hc_desc),
+                        text = stringResource(R.string.settings_hc_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(10.dp))
 
                     val statusText = when {
-                        healthState.availability != com.example.fitlog.data.health.HealthConnectAvailability.AVAILABLE ->
-                            androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_hc_status_unavailable)
+                        healthState.availability != HealthConnectAvailability.AVAILABLE ->
+                            stringResource(R.string.settings_hc_status_unavailable)
                         healthState.hasPermissions ->
-                            androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_hc_status_connected)
+                            stringResource(R.string.settings_hc_status_connected)
                         else ->
-                            androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_hc_status_needed)
+                            stringResource(R.string.settings_hc_status_needed)
                     }
                     Text(
                         text = statusText,
@@ -238,9 +293,8 @@ fun SettingsScreen(
                         color = if (healthState.hasPermissions) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
                     )
 
-                    Spacer(Modifier.height(12.dp))
-
-                    if (healthState.availability == com.example.fitlog.data.health.HealthConnectAvailability.AVAILABLE) {
+                    if (healthState.availability == HealthConnectAvailability.AVAILABLE) {
+                        Spacer(Modifier.height(8.dp))
                         if (!healthState.hasPermissions) {
                             Button(
                                 onClick = {
@@ -251,24 +305,47 @@ fun SettingsScreen(
                                     .height(48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
-                                Text(
-                                    androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_hc_btn_connect),
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                Text(stringResource(R.string.settings_hc_btn_connect), fontWeight = FontWeight.SemiBold)
                             }
                         } else {
-                            Button(
+                            ReminderSwitchRow(
+                                title = stringResource(R.string.settings_hc_auto_sync),
+                                subtitle = stringResource(R.string.settings_hc_auto_sync_desc),
+                                checked = prefs.autoHealthSyncEnabled,
+                                onCheckedChange = { viewModel.toggleAutoHealthSync(it) },
+                                onRowClick = null
+                            )
+
+                            val lastSyncLabel = if (prefs.lastHealthSyncMillis > 0L) {
+                                val dt = Instant.ofEpochMilli(prefs.lastHealthSyncMillis)
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDateTime()
+                                val fmt = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault())
+                                stringResource(R.string.settings_hc_last_sync, dt.format(fmt))
+                            } else {
+                                stringResource(R.string.settings_hc_last_sync_never)
+                            }
+                            Text(
+                                text = lastSyncLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Spacer(Modifier.height(10.dp))
+                            FilledTonalButton(
                                 onClick = { viewModel.syncHealthConnectNow() },
                                 enabled = !healthState.isSyncing,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp),
-                                shape = RoundedCornerShape(14.dp)
+                                    .height(44.dp),
+                                shape = RoundedCornerShape(12.dp)
                             ) {
+                                Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = androidx.compose.ui.res.stringResource(
-                                        if (healthState.isSyncing) com.example.fitlog.R.string.settings_hc_syncing
-                                        else com.example.fitlog.R.string.settings_hc_btn_sync
+                                    text = stringResource(
+                                        if (healthState.isSyncing) R.string.settings_hc_syncing
+                                        else R.string.settings_hc_btn_sync
                                     ),
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -279,8 +356,8 @@ fun SettingsScreen(
                     healthState.lastResult?.let { res ->
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = androidx.compose.ui.res.stringResource(
-                                com.example.fitlog.R.string.settings_hc_sync_result,
+                            text = stringResource(
+                                R.string.settings_hc_sync_result,
                                 res.workoutsImported,
                                 res.weightsImported,
                                 res.stepDaysUpdated
@@ -292,7 +369,7 @@ fun SettingsScreen(
                     healthState.lastError?.let { err ->
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_hc_sync_error, err),
+                            text = stringResource(R.string.settings_hc_sync_error, err),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -300,77 +377,59 @@ fun SettingsScreen(
                 }
             }
 
-            // 4. POWIADOMIENIA CYKLICZNE (WORKMANAGER)
+            // 4. POWIADOMIENIA CYKLICZNE Z WŁASNYMI GODZINAMI I KOŃCEM MIESIĄCA
             item {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                fun ensureNotifPermission() {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-                        androidx.core.content.ContextCompat.checkSelfPermission(
-                            context,
-                            android.Manifest.permission.POST_NOTIFICATIONS
-                        ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                    ) {
-                        notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
+                val weeklyTime = "%02d:%02d".format(prefs.weeklyReminderHour, prefs.weeklyReminderMinute)
+                val monthlyTime = "%02d:%02d".format(prefs.monthlyReminderHour, prefs.monthlyReminderMinute)
+                val dailyTime = "%02d:%02d".format(prefs.dailyReminderHour, prefs.dailyReminderMinute)
+                val weeklyDayName = dayOfWeekPolishName(prefs.weeklyReminderDayOfWeek)
 
                 FitCard {
-                    SectionHeader(title = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_notif_section))
+                    SectionHeader(title = stringResource(R.string.settings_notif_section))
                     Spacer(Modifier.height(8.dp))
 
                     ReminderSwitchRow(
-                        title = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_notif_weekly_title),
-                        subtitle = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_notif_weekly_desc),
+                        title = stringResource(R.string.settings_notif_weekly_title),
+                        subtitle = stringResource(R.string.settings_notif_weekly_custom, weeklyDayName, weeklyTime),
                         checked = prefs.weeklyReminderEnabled,
                         onCheckedChange = { enabled ->
                             if (enabled) ensureNotifPermission()
                             viewModel.updateReminders(enabled, prefs.monthlyReminderEnabled, prefs.dailyHabitsReminderEnabled)
-                        }
+                        },
+                        onRowClick = { editingReminder = EditingReminderType.WEEKLY }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.7.dp)
                     ReminderSwitchRow(
-                        title = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_notif_monthly_title),
-                        subtitle = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_notif_monthly_desc),
+                        title = stringResource(R.string.settings_notif_monthly_title),
+                        subtitle = stringResource(R.string.settings_notif_monthly_custom, monthlyTime),
                         checked = prefs.monthlyReminderEnabled,
                         onCheckedChange = { enabled ->
                             if (enabled) ensureNotifPermission()
                             viewModel.updateReminders(prefs.weeklyReminderEnabled, enabled, prefs.dailyHabitsReminderEnabled)
-                        }
+                        },
+                        onRowClick = { editingReminder = EditingReminderType.MONTHLY }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.7.dp)
                     ReminderSwitchRow(
-                        title = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_notif_daily_title),
-                        subtitle = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_notif_daily_desc),
+                        title = stringResource(R.string.settings_notif_daily_title),
+                        subtitle = stringResource(R.string.settings_notif_daily_custom, dailyTime),
                         checked = prefs.dailyHabitsReminderEnabled,
                         onCheckedChange = { enabled ->
                             if (enabled) ensureNotifPermission()
                             viewModel.updateReminders(prefs.weeklyReminderEnabled, prefs.monthlyReminderEnabled, enabled)
-                        }
+                        },
+                        onRowClick = { editingReminder = EditingReminderType.DAILY }
                     )
                 }
             }
 
-            // 3. ZARZĄDZANIE DANYMI
+            // 5. DANE APLIKACJI (BACKUP / RESTORE / RESET)
             item {
                 FitCard {
                     SectionHeader(title = "Dane aplikacji")
                     Spacer(Modifier.height(8.dp))
-                    val backupMsg by viewModel.backupStatusMessage.collectAsState()
-                    val exportedText = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_backup_exported)
-                    val importedText = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_backup_imported)
-
-                    val createBackupLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
-                    ) { uri ->
-                        if (uri != null) viewModel.exportBackup(uri, exportedText, "Błąd:")
-                    }
-                    val openBackupLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-                    ) { uri ->
-                        if (uri != null) viewModel.importBackup(uri, importedText, "Błąd:")
-                    }
                     Text(
-                        text = "Możesz wyeksportować lub przywrócić kopię zapasową (JSON) albo zresetować bazę do stanu początkowego.",
+                        text = "Możesz wyeksportować lub przywrócić pełną kopię zapasową (JSON) albo wyczyścić dane lokalne.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -380,24 +439,18 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         FilledTonalButton(
-                            onClick = { createBackupLauncher.launch("fitlog_backup_${java.time.LocalDate.now()}.json") },
+                            onClick = { createBackupLauncher.launch("fitlog_backup_${LocalDate.now()}.json") },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text(
-                                androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_backup_export),
-                                maxLines = 1
-                            )
+                            Text(stringResource(R.string.settings_backup_export), maxLines = 1)
                         }
                         FilledTonalButton(
                             onClick = { openBackupLauncher.launch(arrayOf("application/json")) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text(
-                                androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.settings_backup_import),
-                                maxLines = 1
-                            )
+                            Text(stringResource(R.string.settings_backup_import), maxLines = 1)
                         }
                     }
                     backupMsg?.let { msg ->
@@ -406,13 +459,22 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
+                        onClick = { viewModel.replayOnboarding() },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_replay_onboarding),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
                         onClick = { showClearConfirmDialog = true },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
                         Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -421,6 +483,30 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    // Dialog TimePicker (+ wybór dnia tygodnia dla podsumowania tygodniowego)
+    editingReminder?.let { type ->
+        val (initHour, initMin) = when (type) {
+            EditingReminderType.WEEKLY -> prefs.weeklyReminderHour to prefs.weeklyReminderMinute
+            EditingReminderType.MONTHLY -> prefs.monthlyReminderHour to prefs.monthlyReminderMinute
+            EditingReminderType.DAILY -> prefs.dailyReminderHour to prefs.dailyReminderMinute
+        }
+        ReminderScheduleDialog(
+            showDayOfWeekPicker = type == EditingReminderType.WEEKLY,
+            initialDayOfWeek = prefs.weeklyReminderDayOfWeek,
+            initialHour = initHour,
+            initialMinute = initMin,
+            onDismiss = { editingReminder = null },
+            onConfirm = { dayOfWeek, hour, minute ->
+                when (type) {
+                    EditingReminderType.WEEKLY -> viewModel.updateWeeklySchedule(dayOfWeek, hour, minute)
+                    EditingReminderType.MONTHLY -> viewModel.updateMonthlySchedule(hour, minute)
+                    EditingReminderType.DAILY -> viewModel.updateDailySchedule(hour, minute)
+                }
+                editingReminder = null
+            }
+        )
     }
 
     if (showClearConfirmDialog) {
@@ -446,11 +532,111 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirmDialog = false }) {
-                    Text("Anuluj")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderScheduleDialog(
+    showDayOfWeekPicker: Boolean,
+    initialDayOfWeek: Int,
+    initialHour: Int,
+    initialMinute: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (dayOfWeek: Int, hour: Int, minute: Int) -> Unit
+) {
+    var selectedDay by remember { mutableIntStateOf(initialDayOfWeek) }
+    val timeState = rememberTimePickerState(
+        initialHour = initialHour,
+        initialMinute = initialMinute,
+        is24Hour = true
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text(stringResource(R.string.settings_notif_pick_time)) },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (showDayOfWeekPicker) {
+                    val shortDays = listOf(1 to "Pn", 2 to "Wt", 3 to "Śr", 4 to "Cz", 5 to "Pt", 6 to "Sb", 7 to "Nd")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        shortDays.forEach { (dow, label) ->
+                            val isSelected = selectedDay == dow
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { selectedDay = dow },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                },
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    }
+                                )
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                TimeInput(state = timeState)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(selectedDay, timeState.hour, timeState.minute) }) {
+                Text(stringResource(R.string.common_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    )
+}
+
+private fun dayOfWeekPolishName(isoDay: Int): String = when (isoDay) {
+    1 -> "Poniedziałek"
+    2 -> "Wtorek"
+    3 -> "Środa"
+    4 -> "Czwartek"
+    5 -> "Piątek"
+    6 -> "Sobota"
+    else -> "Niedziela"
 }
 
 @Composable
@@ -488,7 +674,6 @@ private fun ThemePresetRow(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Podgląd 2 kolorów motywu
                 Box(
                     modifier = Modifier
                         .size(30.dp)
@@ -533,11 +718,14 @@ private fun ReminderSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    onRowClick: (() -> Unit)?
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .then(if (onRowClick != null) Modifier.clickable(onClick = onRowClick) else Modifier)
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically

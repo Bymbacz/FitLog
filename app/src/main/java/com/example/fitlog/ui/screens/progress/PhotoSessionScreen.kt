@@ -132,7 +132,6 @@ fun PhotoSessionScreen(
 
     var referencePhoto by remember { mutableStateOf<ProgressPhoto?>(null) }
     var referenceSignature by remember { mutableStateOf<PoseSignature?>(null) }
-    // Współdzielona referencja atomowa — analizator CameraX zawsze widzi aktualną pozę bez restartu kamery
     val referenceSignatureRef = remember { AtomicReference<PoseSignature?>(null) }
 
     var useFrontCamera by remember { mutableStateOf(true) }
@@ -147,16 +146,22 @@ fun PhotoSessionScreen(
 
     var countdownSeconds by remember { mutableStateOf<Int?>(null) }
     var isCapturing by remember { mutableStateOf(false) }
+    // Bufor po wykonaniu zdjęcia — blokuje przypadkowe podwójne wyzwolenie podczas obracania się
+    var isTransitionCooldown by remember { mutableStateOf(false) }
 
-    // Ładowanie poprzedniego zdjęcia + automatyczne odzyskiwanie pozy, jeśli nie była zapisana w bazie
-    LaunchedEffect(currentPose) {
+    LaunchedEffect(stepIndex) {
+        val targetPose = poseSteps[stepIndex]
         latestLiveSignature = null
         referencePhoto = null
         referenceSignature = null
         referenceSignatureRef.set(null)
         poseStatus = PoseAlignmentStatus.NO_BODY
+        isHandRaised = false
 
-        val loaded = photoRepository.getLatestForPose(currentPose)
+        val loaded = photoRepository.getLatestForPose(targetPose)
+        // Upewniamy się, że użytkownik nie przeskoczył już dalej podczas ładowania
+        if (poseSteps[stepIndex] != targetPose) return@LaunchedEffect
+
         referencePhoto = loaded
         val parsed = PoseSignature.fromJson(loaded?.poseSignatureJson)
         if (parsed != null) {
@@ -164,8 +169,10 @@ fun PhotoSessionScreen(
             referenceSignatureRef.set(parsed)
         } else if (loaded != null) {
             extractSignatureFromSavedPhoto(context, loaded) { extracted ->
-                referenceSignature = extracted
-                referenceSignatureRef.set(extracted)
+                if (poseSteps[stepIndex] == targetPose) {
+                    referenceSignature = extracted
+                    referenceSignatureRef.set(extracted)
+                }
             }
         }
     }
@@ -194,8 +201,14 @@ fun PhotoSessionScreen(
         }
     }
 
-    fun triggerCountdownCapture() {
+    fun triggerCountdownCapture(fromAutoTrigger: Boolean = false) {
         if (countdownSeconds != null || isCapturing) return
+        if (fromAutoTrigger && isTransitionCooldown) return
+
+        // Zawsze pobieramy aktualny krok na żywo z MutableIntState (zero zamrożonych domknięć!)
+        val activeStepIndex = stepIndex
+        val poseForThisShot = poseSteps[activeStepIndex]
+
         scope.launch {
             for (sec in 3 downTo 1) {
                 countdownSeconds = sec
@@ -207,7 +220,6 @@ fun PhotoSessionScreen(
             toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK, 200)
 
             val tempFile = storageManager.createTempCaptureFile()
-            // Przednia kamera zapisuje odbicie lustrzane zgodne z podglądem i nakładką
             val metadata = ImageCapture.Metadata().apply {
                 isReversedHorizontal = useFrontCamera
             }
@@ -224,13 +236,27 @@ fun PhotoSessionScreen(
                         scope.launch {
                             photoRepository.saveCapturedPhoto(
                                 tempFile = tempFile,
-                                poseType = currentPose,
+                                poseType = poseForThisShot,
                                 poseSignatureJson = capturedSignatureJson
                             )
-                            isCapturing = false
-                            if (stepIndex < poseSteps.lastIndex) {
-                                stepIndex++
+                            if (activeStepIndex < poseSteps.lastIndex) {
+                                // Natychmiast zerujemy stan przed przejściem na kolejną pozę
+                                poseStatus = PoseAlignmentStatus.NO_BODY
+                                isHandRaised = false
+                                latestLiveSignature = null
+                                referencePhoto = null
+                                referenceSignature = null
+                                referenceSignatureRef.set(null)
+
+                                isTransitionCooldown = true
+                                stepIndex = activeStepIndex + 1
+                                isCapturing = false
+
+                                // 2 s czasu na spokojne obrócenie się do kolejnej pozy
+                                delay(2000)
+                                isTransitionCooldown = false
                             } else {
+                                isCapturing = false
                                 onClose()
                             }
                         }
@@ -244,19 +270,27 @@ fun PhotoSessionScreen(
         }
     }
 
+    // Zawsze świeża referencja dla wyzwalacza głosowego
+    val latestVoiceTrigger by rememberUpdatedState { triggerCountdownCapture(fromAutoTrigger = true) }
+
     // 1. Automatyczne wyzwolenie po utrzymaniu dopasowanej pozy przez ~1.2s
-    LaunchedEffect(poseStatus, autoPoseEnabled, countdownSeconds, isCapturing) {
-        if (autoPoseEnabled && poseStatus == PoseAlignmentStatus.MATCHED && countdownSeconds == null && !isCapturing) {
+    LaunchedEffect(stepIndex, poseStatus, autoPoseEnabled, countdownSeconds, isCapturing, isTransitionCooldown) {
+        if (autoPoseEnabled &&
+            !isTransitionCooldown &&
+            poseStatus == PoseAlignmentStatus.MATCHED &&
+            countdownSeconds == null &&
+            !isCapturing
+        ) {
             delay(1200)
-            triggerCountdownCapture()
+            triggerCountdownCapture(fromAutoTrigger = true)
         }
     }
 
     // 2. Wyzwalacz gestem (uniesienie ręki nad głowę przez ~0.8s)
-    LaunchedEffect(isHandRaised, countdownSeconds, isCapturing) {
-        if (isHandRaised && countdownSeconds == null && !isCapturing) {
+    LaunchedEffect(stepIndex, isHandRaised, countdownSeconds, isCapturing, isTransitionCooldown) {
+        if (isHandRaised && !isTransitionCooldown && countdownSeconds == null && !isCapturing) {
             delay(800)
-            triggerCountdownCapture()
+            triggerCountdownCapture(fromAutoTrigger = true)
         }
     }
 
@@ -287,13 +321,13 @@ fun PhotoSessionScreen(
             override fun onPartialResults(partialResults: Bundle?) {
                 val words = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
                 if (words.any { w -> keywords.any { k -> w.lowercase().contains(k) } }) {
-                    triggerCountdownCapture()
+                    latestVoiceTrigger()
                 }
             }
             override fun onResults(results: Bundle?) {
                 val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
                 if (words.any { w -> keywords.any { k -> w.lowercase().contains(k) } }) {
-                    triggerCountdownCapture()
+                    latestVoiceTrigger()
                 }
                 restartListening()
             }
@@ -452,6 +486,7 @@ fun PhotoSessionScreen(
 
                 IconButton(
                     onClick = { useFrontCamera = !useFrontCamera },
+                    enabled = countdownSeconds == null && !isCapturing,
                     colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.55f))
                 ) {
                     Icon(Icons.Rounded.Cameraswitch, contentDescription = null, tint = Color.White)
@@ -559,9 +594,12 @@ fun PhotoSessionScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = {
-                    if (stepIndex < poseSteps.lastIndex) stepIndex++ else onClose()
-                }) {
+                TextButton(
+                    onClick = {
+                        if (stepIndex < poseSteps.lastIndex) stepIndex++ else onClose()
+                    },
+                    enabled = countdownSeconds == null && !isCapturing
+                ) {
                     Text(
                         text = stringResource(
                             if (stepIndex < poseSteps.lastIndex) R.string.session_skip else R.string.session_finish
@@ -571,7 +609,7 @@ fun PhotoSessionScreen(
                 }
 
                 FilledIconButton(
-                    onClick = { triggerCountdownCapture() },
+                    onClick = { triggerCountdownCapture(fromAutoTrigger = false) },
                     enabled = countdownSeconds == null && !isCapturing,
                     modifier = Modifier.size(68.dp),
                     shape = CircleShape,
@@ -614,7 +652,7 @@ private fun extractSignatureFromSavedPhoto(
                 pose = pose,
                 frameWidth = inputImage.width,
                 frameHeight = inputImage.height,
-                isFrontCamera = false, // zapisane zdjęcie ma już końcową orientację wizualną
+                isFrontCamera = false,
                 reference = null
             )
             onResult(analysis.signature)

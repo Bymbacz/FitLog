@@ -51,6 +51,13 @@ class AppContainer(context: Context) {
     val backupManager: com.example.fitlog.data.backup.BackupManager by lazy {
         com.example.fitlog.data.backup.BackupManager(context, database)
     }
+    val activityInsightsRepository: com.example.fitlog.data.repository.ActivityInsightsRepository by lazy {
+        com.example.fitlog.data.repository.ActivityInsightsRepository(
+            fitLogDao = database.fitLogDao(),
+            workoutDao = database.workoutDao(),
+            prefsRepository = preferencesRepository
+        )
+    }
 
     suspend fun clearAllDatabaseData() {
         withContext(Dispatchers.IO) {

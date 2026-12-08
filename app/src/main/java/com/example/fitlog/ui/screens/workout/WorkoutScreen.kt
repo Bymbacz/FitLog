@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,18 +58,8 @@ fun WorkoutScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.workout_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+            ScreenTopHeader(title = stringResource(R.string.workout_title))
+            {
                 Button(
                     onClick = { showActivityPicker = true },
                     shape = RoundedCornerShape(12.dp),
@@ -119,19 +110,13 @@ fun WorkoutScreen(
 
             if (state.workouts.isEmpty()) {
                 item {
-                    FitCard {
-                        Text(
-                            text = "Brak zapisanych treningów dla wybranego filtra.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Kliknij „+ Aktywność”, aby zapisać siłownię, basen, ściankę, bieganie lub inny sport.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    EmptyStateCard(
+                        icon = Icons.Rounded.FitnessCenter,
+                        title = stringResource(R.string.empty_workouts_title),
+                        description = stringResource(R.string.empty_workouts_desc),
+                        actionLabel = stringResource(R.string.empty_workouts_cta),
+                        onAction = { showActivityPicker = true }
+                    )
                 }
             } else {
                 items(state.workouts, key = { it.session.id }) { workout ->
@@ -163,19 +148,13 @@ fun WorkoutScreen(
 
             if (state.plans.isEmpty()) {
                 item {
-                    FitCard {
-                        Text(
-                            text = stringResource(R.string.plan_empty_title),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.plan_empty_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    EmptyStateCard(
+                        icon = Icons.AutoMirrored.Rounded.FactCheck,
+                        title = stringResource(R.string.empty_plans_title),
+                        description = stringResource(R.string.empty_plans_desc),
+                        actionLabel = stringResource(R.string.empty_plans_cta),
+                        onAction = { showCreatePlanSheet = true }
+                    )
                 }
             } else {
                 items(state.plans, key = { it.plan.id }) { planWithEx ->
@@ -248,7 +227,7 @@ fun WorkoutScreen(
         AddGenericActivitySheet(
             type = sport,
             onDismiss = { activeGenericSport = null },
-            onSave = { dateEpochDay, title, duration, kcal, distanceMeters, preset, notes ->
+            onSave = { dateEpochDay, title, duration, kcal, distanceMeters, preset, peakGrade, notes ->
                 viewModel.addGenericActivity(
                     dateEpochDay = dateEpochDay,
                     type = sport,
@@ -257,6 +236,7 @@ fun WorkoutScreen(
                     caloriesBurned = kcal,
                     distanceMeters = distanceMeters,
                     subtypeTag = preset,
+                    peakGrade = peakGrade,
                     notes = notes
                 )
                 activeGenericSport = null
@@ -268,7 +248,7 @@ fun WorkoutScreen(
         EditWorkoutSheet(
             workout = existing,
             onDismiss = { workoutToEdit = null },
-            onSave = { dateEpochDay, title, duration, kcal, distanceMeters, subtypeTag, notes ->
+            onSave = { dateEpochDay, title, duration, kcal, distanceMeters, subtypeTag, peakGrade, notes ->
                 viewModel.updateWorkout(
                     existing = existing,
                     dateEpochDay = dateEpochDay,
@@ -277,6 +257,7 @@ fun WorkoutScreen(
                     caloriesBurned = kcal,
                     distanceMeters = distanceMeters,
                     subtypeTag = subtypeTag,
+                    peakGrade = peakGrade,
                     notes = notes
                 )
                 workoutToEdit = null
@@ -422,6 +403,14 @@ private fun WorkoutHistoryCard(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        if (session.source == "HEALTH_CONNECT") {
+                            Icon(
+                                Icons.Rounded.Watch,
+                                contentDescription = "Health Connect",
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
                         if (session.subtypeTag.isNotBlank() && session.type != WorkoutType.SWIMMING) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
@@ -431,6 +420,19 @@ private fun WorkoutHistoryCard(
                                     text = session.subtypeTag,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = accentColor,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        if (session.peakGrade.isNotBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = "Max ${session.peakGrade}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                 )
                             }
@@ -639,13 +641,57 @@ private fun ActivityPickerRow(
         }
     }
 }
+@Composable
+private fun ClimbingGradeSelector(
+    selectedGrade: String,
+    onGradeSelected: (String) -> Unit
+) {
+    var isBoulderScale by remember {
+        mutableStateOf(
+            selectedGrade.isBlank() || com.example.fitlog.data.workout.ClimbingGrades.isBoulderGrade(selectedGrade)
+        )
+    }
+    val grades = if (isBoulderScale) {
+        com.example.fitlog.data.workout.ClimbingGrades.boulderGrades
+    } else {
+        com.example.fitlog.data.workout.ClimbingGrades.sportGrades
+    }
+
+    Text(
+        text = stringResource(R.string.climbing_grade_label).uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = isBoulderScale,
+            onClick = { isBoulderScale = true },
+            label = { Text(stringResource(R.string.climbing_scale_boulder)) }
+        )
+        FilterChip(
+            selected = !isBoulderScale,
+            onClick = { isBoulderScale = false },
+            label = { Text(stringResource(R.string.climbing_scale_sport)) }
+        )
+    }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(grades) { grade ->
+            FilterChip(
+                selected = selectedGrade == grade,
+                onClick = { onGradeSelected(if (selectedGrade == grade) "" else grade) },
+                label = { Text(grade, fontWeight = FontWeight.SemiBold) },
+                shape = RoundedCornerShape(10.dp)
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddGenericActivitySheet(
     type: WorkoutType,
     onDismiss: () -> Unit,
-    onSave: (Long, String, Int, Int, Int, String, String) -> Unit
+    onSave: (Long, String, Int, Int, Int, String, String, String) -> Unit
 ) {
     val defaultName = stringResource(type.labelRes)
     val presets = remember(type) { PolishExerciseCatalog.presetsFor(type) }
@@ -653,6 +699,7 @@ private fun AddGenericActivitySheet(
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var title by remember { mutableStateOf(defaultName) }
     var selectedPreset by remember { mutableStateOf(presets.firstOrNull().orEmpty()) }
+    var selectedGrade by remember { mutableStateOf("") }
     var durationText by remember { mutableStateOf("60") }
     var kcalText by remember { mutableStateOf("") }
     var distanceKmText by remember { mutableStateOf("") }
@@ -690,6 +737,13 @@ private fun AddGenericActivitySheet(
                         )
                     }
                 }
+            }
+
+            if (type == WorkoutType.CLIMBING) {
+                ClimbingGradeSelector(
+                    selectedGrade = selectedGrade,
+                    onGradeSelected = { selectedGrade = it }
+                )
             }
 
             OutlinedTextField(
@@ -746,6 +800,7 @@ private fun AddGenericActivitySheet(
                         kcalText.toIntOrNull() ?: 0,
                         distMeters,
                         selectedPreset,
+                        selectedGrade,
                         notes
                     )
                 },
@@ -766,7 +821,7 @@ private fun AddGenericActivitySheet(
 private fun EditWorkoutSheet(
     workout: WorkoutSessionWithDetails,
     onDismiss: () -> Unit,
-    onSave: (Long, String, Int, Int, Int, String, String) -> Unit
+    onSave: (Long, String, Int, Int, Int, String, String, String) -> Unit
 ) {
     val session = workout.session
     val presets = remember(session.type) { PolishExerciseCatalog.presetsFor(session.type) }
@@ -786,6 +841,7 @@ private fun EditWorkoutSheet(
         )
     }
     var selectedPreset by remember(session.id) { mutableStateOf(session.subtypeTag) }
+    var selectedGrade by remember(session.id) { mutableStateOf(session.peakGrade) }
     var notes by remember(session.id) { mutableStateOf(session.notes) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
@@ -867,6 +923,13 @@ private fun EditWorkoutSheet(
                 }
             }
 
+            if (session.type == WorkoutType.CLIMBING) {
+                ClimbingGradeSelector(
+                    selectedGrade = selectedGrade,
+                    onGradeSelected = { selectedGrade = it }
+                )
+            }
+
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
@@ -888,6 +951,7 @@ private fun EditWorkoutSheet(
                         kcalText.toIntOrNull() ?: 0,
                         distMeters,
                         selectedPreset,
+                        selectedGrade,
                         notes
                     )
                 },
@@ -902,7 +966,6 @@ private fun EditWorkoutSheet(
         }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateWorkoutPlanSheet(

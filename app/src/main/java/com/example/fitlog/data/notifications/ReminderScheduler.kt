@@ -2,9 +2,11 @@ package com.example.fitlog.data.notifications
 
 import android.content.Context
 import androidx.work.*
+import com.example.fitlog.data.preferences.UserPreferences
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 import java.util.concurrent.TimeUnit
 
@@ -13,20 +15,38 @@ class ReminderScheduler(private val context: Context) {
     private val workManager: WorkManager
         get() = WorkManager.getInstance(context)
 
-    fun syncSchedules(weekly: Boolean, monthly: Boolean, daily: Boolean) {
-        if (weekly) scheduleWeekly() else workManager.cancelUniqueWork(WORK_WEEKLY)
-        if (monthly) scheduleMonthly() else workManager.cancelUniqueWork(WORK_MONTHLY)
-        if (daily) scheduleDaily() else workManager.cancelUniqueWork(WORK_DAILY)
+    fun syncSchedules(prefs: UserPreferences) {
+        if (prefs.weeklyReminderEnabled) {
+            scheduleWeekly(prefs.weeklyReminderDayOfWeek, prefs.weeklyReminderHour, prefs.weeklyReminderMinute)
+        } else {
+            workManager.cancelUniqueWork(WORK_WEEKLY)
+        }
+
+        if (prefs.monthlyReminderEnabled) {
+            scheduleMonthlyEndOfMonth(prefs.monthlyReminderHour, prefs.monthlyReminderMinute)
+        } else {
+            workManager.cancelUniqueWork(WORK_MONTHLY)
+        }
+
+        if (prefs.dailyHabitsReminderEnabled) {
+            scheduleDaily(prefs.dailyReminderHour, prefs.dailyReminderMinute)
+        } else {
+            workManager.cancelUniqueWork(WORK_DAILY)
+        }
     }
 
-    private fun scheduleWeekly() {
+    fun scheduleWeekly(dayOfWeekIso: Int, hour: Int, minute: Int) {
         val now = LocalDateTime.now()
-        var nextSunday = now.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
-            .withHour(19).withMinute(0).withSecond(0)
-        if (!nextSunday.isAfter(now)) {
-            nextSunday = nextSunday.plusWeeks(1)
+        val targetDow = DayOfWeek.of(dayOfWeekIso.coerceIn(1, 7))
+        var nextRun = now.with(TemporalAdjusters.nextOrSame(targetDow))
+            .withHour(hour.coerceIn(0, 23))
+            .withMinute(minute.coerceIn(0, 59))
+            .withSecond(0)
+            .withNano(0)
+        if (!nextRun.isAfter(now)) {
+            nextRun = nextRun.plusWeeks(1)
         }
-        val delayMin = Duration.between(now, nextSunday).toMinutes().coerceAtLeast(1)
+        val delayMin = Duration.between(now, nextRun).toMinutes().coerceAtLeast(1)
 
         val request = PeriodicWorkRequestBuilder<ReminderWorker>(7, TimeUnit.DAYS)
             .setInitialDelay(delayMin, TimeUnit.MINUTES)
@@ -40,22 +60,39 @@ class ReminderScheduler(private val context: Context) {
         )
     }
 
-    private fun scheduleMonthly() {
-        val request = PeriodicWorkRequestBuilder<ReminderWorker>(30, TimeUnit.DAYS)
-            .setInitialDelay(30, TimeUnit.DAYS)
+    /**
+     * Planuje powiadomienie dokładnie na ostatni dzień bieżącego (lub następnego) miesiąca kalendarzowego.
+     */
+    fun scheduleMonthlyEndOfMonth(hour: Int, minute: Int) {
+        val now = LocalDateTime.now()
+        val currentYm = YearMonth.from(now)
+        var target = currentYm.atEndOfMonth()
+            .atTime(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+        if (!target.isAfter(now)) {
+            target = currentYm.plusMonths(1)
+                .atEndOfMonth()
+                .atTime(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+        }
+        val delayMin = Duration.between(now, target).toMinutes().coerceAtLeast(1)
+
+        val request = OneTimeWorkRequestBuilder<ReminderWorker>()
+            .setInitialDelay(delayMin, TimeUnit.MINUTES)
             .setInputData(workDataOf(ReminderWorker.KEY_TYPE to ReminderWorker.TYPE_MONTHLY))
             .build()
 
-        workManager.enqueueUniquePeriodicWork(
+        workManager.enqueueUniqueWork(
             WORK_MONTHLY,
-            ExistingPeriodicWorkPolicy.UPDATE,
+            ExistingWorkPolicy.REPLACE,
             request
         )
     }
 
-    private fun scheduleDaily() {
+    fun scheduleDaily(hour: Int, minute: Int) {
         val now = LocalDateTime.now()
-        var nextRun = now.withHour(18).withMinute(0).withSecond(0)
+        var nextRun = now.withHour(hour.coerceIn(0, 23))
+            .withMinute(minute.coerceIn(0, 59))
+            .withSecond(0)
+            .withNano(0)
         if (!nextRun.isAfter(now)) {
             nextRun = nextRun.plusDays(1)
         }

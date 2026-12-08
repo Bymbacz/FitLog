@@ -12,7 +12,8 @@ data class FoodProduct(
     val fatPer100g: Float,
     val defaultPortionG: Int = 100,
     val suggestedBlocks: Set<MealBlock> = MealBlock.entries.toSet(),
-    val isOnline: Boolean = false
+    val isOnline: Boolean = false,
+    val isLiquid: Boolean = false
 ) {
     fun scaledKcal(grams: Int): Int = ((kcalPer100g * grams) / 100f).toInt()
     fun scaledProtein(grams: Int): Int = ((proteinPer100g * grams) / 100f).toInt()

@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.fitlog.data.food.FoodProduct
 import com.example.fitlog.data.food.OpenFoodFactsClient
-import com.example.fitlog.data.food.PolishFoodStarter
 import com.example.fitlog.data.local.MealBlock
 import com.example.fitlog.data.local.MealEntry
 import com.example.fitlog.data.local.MealTemplate
@@ -15,7 +14,6 @@ import kotlinx.coroutines.launch
 
 enum class MealSourceTab(val label: String) {
     MY_TEMPLATES("Moja baza"),
-    POLISH_STARTER("Produkty PL"),
     ONLINE_PL("Online PL")
 }
 
@@ -23,11 +21,9 @@ data class AddMealUiState(
     val targetBlock: MealBlock,
     val activeTab: MealSourceTab = MealSourceTab.MY_TEMPLATES,
     val searchQuery: String = "",
-    val activeBlockFilter: MealBlock? = targetBlock, // domyślnie filtruje po klikniętym bloku
+    val activeBlockFilter: MealBlock? = targetBlock,
     val matchingTemplates: List<MealTemplate> = emptyList(),
     val otherTemplates: List<MealTemplate> = emptyList(),
-    val matchingStarterProducts: List<FoodProduct> = emptyList(),
-    val otherStarterProducts: List<FoodProduct> = emptyList(),
     val onlineResults: List<FoodProduct> = emptyList(),
     val isSearchingOnline: Boolean = false,
     val onlineError: String? = null,
@@ -55,24 +51,16 @@ class AddMealViewModel(
     ) { templates, tab, query, blockFilter, online ->
         val q = query.trim().lowercase()
 
+        // Wyszukiwanie zarówno po nazwie, jak i po producencie/marce
         val filteredTemplates = if (q.isEmpty()) templates else {
-            templates.filter { it.name.lowercase().contains(q) }
+            templates.filter {
+                it.name.lowercase().contains(q) || it.brand.lowercase().contains(q)
+            }
         }
         val (matchT, otherT) = if (blockFilter != null) {
             filteredTemplates.partition { it.allowedBlocks.contains(blockFilter) }
         } else {
             filteredTemplates to emptyList()
-        }
-
-        val filteredStarter = if (q.isEmpty()) PolishFoodStarter.items else {
-            PolishFoodStarter.items.filter {
-                it.name.lowercase().contains(q) || it.brand.lowercase().contains(q)
-            }
-        }
-        val (matchS, otherS) = if (blockFilter != null) {
-            filteredStarter.partition { it.suggestedBlocks.contains(blockFilter) }
-        } else {
-            filteredStarter to emptyList()
         }
 
         AddMealUiState(
@@ -82,8 +70,6 @@ class AddMealViewModel(
             activeBlockFilter = blockFilter,
             matchingTemplates = matchT,
             otherTemplates = otherT,
-            matchingStarterProducts = matchS,
-            otherStarterProducts = otherS,
             onlineResults = online.results,
             isSearchingOnline = online.isLoading,
             onlineError = online.error,
@@ -125,43 +111,6 @@ class AddMealViewModel(
         }
     }
 
-    fun saveMealEntry(
-        name: String,
-        hour: Int,
-        minute: Int,
-        kcal: Int,
-        proteinG: Int,
-        carbsG: Int,
-        fatG: Int,
-        saveAsTemplate: Boolean,
-        templateBlocks: Set<MealBlock>,
-        onDone: () -> Unit
-    ) {
-        if (name.isBlank()) return
-        val minutesOfDay = hour.coerceIn(0, 23) * 60 + minute.coerceIn(0, 59)
-        viewModelScope.launch {
-            repository.addMeal(
-                entry = MealEntry(
-                    dateEpochDay = epochDay,
-                    timeMinutesOfDay = minutesOfDay,
-                    block = targetBlock,
-                    name = name.trim(),
-                    kcal = kcal.coerceAtLeast(0),
-                    proteinG = proteinG.coerceAtLeast(0),
-                    carbsG = carbsG.coerceAtLeast(0),
-                    fatG = fatG.coerceAtLeast(0)
-                ),
-                saveAsTemplate = saveAsTemplate,
-                templateBlocks = templateBlocks
-            )
-            onDone()
-        }
-    }
-
-    fun deleteTemplate(template: MealTemplate) {
-        viewModelScope.launch { repository.deleteMealTemplate(template) }
-    }
-
     fun lookupBarcode(
         barcode: String,
         onFound: (FoodProduct) -> Unit,
@@ -180,6 +129,43 @@ class AddMealViewModel(
                 }
             )
         }
+    }
+
+    fun saveMealWithExtras(
+        entryName: String,
+        hour: Int,
+        minute: Int,
+        kcal: Int,
+        proteinG: Int,
+        carbsG: Int,
+        fatG: Int,
+        templateToSave: MealTemplate? = null,
+        liquidVolumeMl: Int = 0,
+        onDone: () -> Unit
+    ) {
+        if (entryName.isBlank()) return
+        val minutesOfDay = hour.coerceIn(0, 23) * 60 + minute.coerceIn(0, 59)
+        viewModelScope.launch {
+            repository.addMealWithExtras(
+                entry = MealEntry(
+                    dateEpochDay = epochDay,
+                    timeMinutesOfDay = minutesOfDay,
+                    block = targetBlock,
+                    name = entryName.trim(),
+                    kcal = kcal.coerceAtLeast(0),
+                    proteinG = proteinG.coerceAtLeast(0),
+                    carbsG = carbsG.coerceAtLeast(0),
+                    fatG = fatG.coerceAtLeast(0)
+                ),
+                templateToSave = templateToSave,
+                liquidVolumeMl = liquidVolumeMl.coerceAtLeast(0)
+            )
+            onDone()
+        }
+    }
+
+    fun deleteTemplate(template: MealTemplate) {
+        viewModelScope.launch { repository.deleteMealTemplate(template) }
     }
 
     private data class OnlineSearchState(

@@ -21,7 +21,7 @@ import androidx.room.TypeConverters
         WorkoutPlan::class,
         WorkoutPlanExercise::class
     ],
-    version = 7,
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(FitLogConverters::class, WorkoutConverters::class, PhotoConverters::class)

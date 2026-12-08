@@ -18,8 +18,7 @@ object PolishFoodStarter {
         FoodProduct("pl_6", "Jajko kurze (całe)", "Jaja", 143, 12.6f, 0.7f, 9.5f, 120, BREAKFAST_DINNER),
         FoodProduct("pl_7", "Jogurt grecki lekki", "Nabiał", 59, 10.0f, 3.6f, 0.4f, 150, BREAKFAST_SNACK),
         FoodProduct("pl_8", "Mozzarella light", "Nabiał", 163, 20.5f, 1.5f, 8.5f, 125, BREAKFAST_DINNER),
-        FoodProduct("pl_9", "Kefir naturalny", "Nabiał", 51, 3.4f, 4.7f, 2.0f, 250, BREAKFAST_SNACK),
-
+        FoodProduct("pl_9", "Kefir naturalny", "Nabiał", 51, 3.4f, 4.7f, 2.0f, 250, BREAKFAST_SNACK, isLiquid = true),
         // Mięso i ryby
         FoodProduct("pl_10", "Pierś z kurczaka (surowa)", "Mięso", 110, 21.5f, 0.0f, 1.3f, 200, LUNCH_DINNER),
         FoodProduct("pl_11", "Pierś z indyka (surowa)", "Mięso", 104, 22.0f, 0.0f, 1.0f, 200, LUNCH_DINNER),
@@ -45,6 +44,10 @@ object PolishFoodStarter {
         FoodProduct("pl_27", "Awokado", "Tłuszcze", 160, 2.0f, 8.5f, 14.7f, 70, BREAKFAST_DINNER),
         FoodProduct("pl_28", "Masło orzechowe 100%", "Tłuszcze", 588, 25.0f, 14.0f, 50.0f, 20, BREAKFAST_SNACK),
         FoodProduct("pl_29", "Oliwa z oliwek", "Tłuszcze", 884, 0.0f, 0.0f, 100.0f, 10, ALL),
-        FoodProduct("pl_30", "Odżywka białkowa WPC", "Suplementy", 390, 78.0f, 6.0f, 6.0f, 30, BREAKFAST_SNACK)
+        FoodProduct("pl_30", "Odżywka białkowa WPC", "Suplementy", 390, 78.0f, 6.0f, 6.0f, 30, BREAKFAST_SNACK),
+
+        FoodProduct("pl_31", "Mleko 2%", "Nabiał", 50, 3.3f, 4.8f, 2.0f, 250, BREAKFAST_SNACK, isLiquid = true),
+        FoodProduct("pl_32", "Mleko 1,5%", "Nabiał", 45, 3.3f, 4.8f, 1.5f, 250, BREAKFAST_SNACK, isLiquid = true),
+        FoodProduct("pl_33", "Napój owsiany bez cukru", "Roślinne", 44, 0.8f, 6.7f, 1.5f, 250, BREAKFAST_SNACK, isLiquid = true)
     )
 }

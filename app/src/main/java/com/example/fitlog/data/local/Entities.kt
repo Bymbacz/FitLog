@@ -54,10 +54,14 @@ data class MealEntry(
 data class MealTemplate(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
-    val kcal: Int,
+    val brand: String = "",
+    val kcal: Int,                 // na 100g/ml (gdy isPer100Unit = true) LUB na 1 porcję (gdy false)
     val proteinG: Int,
     val carbsG: Int,
     val fatG: Int,
+    val defaultServingG: Int = 100, // waga 1 opakowania / sztuki (np. Skyr = 150g)
+    val isPer100Unit: Boolean = true,
+    val isLiquid: Boolean = false,
     val allowedBlocks: Set<MealBlock> = MealBlock.entries.toSet()
 )
 

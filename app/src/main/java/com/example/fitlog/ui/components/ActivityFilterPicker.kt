@@ -55,58 +55,59 @@ fun ActivityFilterButton(
 ) {
     var showSheet by remember { mutableStateOf(false) }
 
-    val labelText = when (selectedTypes.size) {
-        0 -> stringResource(R.string.workout_filter_all)
-        1 -> stringResource(R.string.workout_filter_single, stringResource(selectedTypes.first().labelRes))
-        else -> stringResource(R.string.workout_filter_multi, selectedTypes.size)
+    val buttonLabel = when (selectedTypes.size) {
+        0 -> "Aktywność: Wszystkie"
+        1 -> "Aktywność: ${stringResource(selectedTypes.first().labelRes)}"
+        else -> "Aktywność: Wybrane (${selectedTypes.size})"
     }
-
-    val isActive = selectedTypes.isNotEmpty()
 
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable { showSheet = true },
         shape = RoundedCornerShape(12.dp),
-        color = if (isActive) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        color = if (selectedTypes.isNotEmpty()) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
         } else {
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         },
         border = BorderStroke(
-            1.dp,
-            if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+            width = 1.dp,
+            color = if (selectedTypes.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
                 Icons.Rounded.FilterList,
                 contentDescription = null,
-                tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
             )
             Text(
-                text = labelText,
+                text = buttonLabel,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
             )
             Icon(
                 Icons.Rounded.KeyboardArrowDown,
                 contentDescription = null,
-                tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
         }
     }
 
     if (showSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         var draftSelection by remember(selectedTypes) { mutableStateOf(selectedTypes) }
 
         ModalBottomSheet(
+            sheetState = sheetState,
             onDismissRequest = { showSheet = false },
             containerColor = MaterialTheme.colorScheme.surface
         ) {
@@ -114,25 +115,24 @@ fun ActivityFilterButton(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(bottom = 24.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.workout_filter_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                    TextButton(onClick = { draftSelection = emptySet() }) {
-                        Text(stringResource(R.string.workout_filter_reset))
-                    }
-                }
+                Text(
+                    text = "Filtruj dyscypliny",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Zaznacz jedną lub kilka aktywności, albo wybierz „Wszystkie”.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(12.dp))
 
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 360.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(WorkoutType.entries) { type ->
@@ -144,18 +144,20 @@ fun ActivityFilterButton(
                                 .clickable {
                                     draftSelection = if (checked) draftSelection - type else draftSelection + type
                                 }
-                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
                                 Icon(
                                     imageVector = type.icon(),
                                     contentDescription = null,
                                     tint = type.accentColor(),
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(Modifier.width(12.dp))
                                 Text(
                                     text = stringResource(type.labelRes),
                                     style = MaterialTheme.typography.bodyLarge,
@@ -164,25 +166,48 @@ fun ActivityFilterButton(
                             }
                             Checkbox(
                                 checked = checked,
-                                onCheckedChange = {
-                                    draftSelection = if (checked) draftSelection - type else draftSelection + type
+                                onCheckedChange = { isChecked ->
+                                    draftSelection = if (isChecked) draftSelection + type else draftSelection - type
                                 }
                             )
                         }
                     }
                 }
 
-                Button(
-                    onClick = {
-                        onApplyFilter(draftSelection)
-                        showSheet = false
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp)
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(Modifier.height(12.dp))
+
+                // Stały, zawsze widoczny pasek akcji na dole
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(stringResource(R.string.workout_filter_apply), fontWeight = FontWeight.SemiBold)
+                    OutlinedButton(
+                        onClick = {
+                            onApplyFilter(emptySet())
+                            showSheet = false
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("Wszystkie", maxLines = 1)
+                    }
+                    Button(
+                        onClick = {
+                            onApplyFilter(draftSelection)
+                            showSheet = false
+                        },
+                        modifier = Modifier
+                            .weight(1.4f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        val applyLabel = if (draftSelection.isEmpty()) "Zastosuj" else "Zastosuj (${draftSelection.size})"
+                        Text(applyLabel, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
                 }
             }
         }
