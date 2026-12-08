@@ -32,23 +32,6 @@ android {
         }
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            // Wycinamy x86 / x86_64 (emulatory) i stare 32-bitowe armeabi-v7a.
-            // Wszystkie współczesne smartfony (Samsung S-series, Pixel, Xiaomi itp.) używają arm64-v8a.
-            // W trybie debug ten filtr NIE działa, więc emulator na PC nadal będzie Ci działał!
-            ndk {
-                abiFilters += listOf("arm64-v8a")
-            }
-        }
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
