@@ -20,7 +20,9 @@ import com.example.fitlog.ui.components.*
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
-    onNavigateToDiet: () -> Unit
+    onNavigateToDiet: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenExport: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
     var showAddSupplementDialog by remember { mutableStateOf(false) }
@@ -31,10 +33,42 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "FitLog",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Row {
+                    IconButton(onClick = onOpenExport) {
+                        Icon(
+                            Icons.Rounded.Description,
+                            contentDescription = "Eksport Markdown",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            Icons.Rounded.Settings,
+                            contentDescription = "Ustawienia",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        item {
             DateSwitcherBar(
                 selectedDate = state.selectedDate,
                 onPreviousDay = { viewModel.shiftDay(-1) },
-                onNextDay = { viewModel.shiftDay(1) }
+                onNextDay = { viewModel.shiftDay(1) },
+                onDateSelected = { viewModel.selectDate(it) }
             )
         }
 
@@ -52,6 +86,14 @@ fun DashboardScreen(
                 waterMl = state.waterMl,
                 goalMl = state.waterGoalMl,
                 onAddWater = { viewModel.addWater(it) }
+            )
+        }
+
+        // KARTA KROKÓW
+        item {
+            StepsTrackerCard(
+                steps = state.stepsCount,
+                goal = state.stepsGoal
             )
         }
 
@@ -353,4 +395,50 @@ private fun AddSupplementDialog(
             TextButton(onClick = onDismiss) { Text("Anuluj") }
         }
     )
+}
+
+@Composable
+private fun StepsTrackerCard(steps: Int, goal: Int) {
+    val progress = (steps.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f)
+    FitCard {
+        SectionHeader(
+            title = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.dashboard_steps_title),
+            action = {
+                Icon(
+                    Icons.Rounded.DirectionsWalk,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Text(
+                text = "$steps",
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = androidx.compose.ui.res.stringResource(com.example.fitlog.R.string.dashboard_steps_goal, goal),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(99.dp)),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    }
 }

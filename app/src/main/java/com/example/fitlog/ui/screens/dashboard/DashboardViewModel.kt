@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.fitlog.data.local.SupplementItem
+import com.example.fitlog.data.preferences.UserPreferencesRepository
 import com.example.fitlog.data.repository.FitLogRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
@@ -24,11 +25,16 @@ data class DashboardUiState(
     val waterMl: Int = 0,
     val waterGoalMl: Int = 2500,
     val supplements: List<SupplementItem> = emptyList(),
-    val takenSupplementIds: Set<Long> = emptySet()
+    val takenSupplementIds: Set<Long> = emptySet(),
+    val stepsCount: Int = 0,
+    val stepsGoal: Int = 10000,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DashboardViewModel(private val repository: FitLogRepository) : ViewModel() {
+class DashboardViewModel(
+    private val repository: FitLogRepository,
+    private val prefsRepository: UserPreferencesRepository
+) : ViewModel() {
 
     private val selectedDate = MutableStateFlow(LocalDate.now())
 
@@ -45,19 +51,26 @@ class DashboardViewModel(private val repository: FitLogRepository) : ViewModel()
                 repository.observeMealsForDay(epochDay),
                 repository.observeDailyHabits(epochDay),
                 repository.observeActiveSupplements(),
-                repository.observeTakenSupplementIds(epochDay)
-            ) { meals, habits, supplements, takenIds ->
+                repository.observeTakenSupplementIds(epochDay),
+                prefsRepository.preferencesFlow
+            ) { meals, habits, supplements, takenIds, prefs ->
                 DashboardUiState(
                     selectedDate = date,
                     kcalTotal = meals.sumOf { it.kcal },
+                    kcalGoal = prefs.kcalGoal,
                     proteinG = meals.sumOf { it.proteinG },
+                    proteinGoalG = prefs.proteinGoalG,
                     carbsG = meals.sumOf { it.carbsG },
+                    carbsGoalG = prefs.carbsGoalG,
                     fatG = meals.sumOf { it.fatG },
+                    fatGoalG = prefs.fatGoalG,
                     mealsCount = meals.size,
                     waterMl = habits?.waterMl ?: 0,
-                    waterGoalMl = habits?.waterGoalMl ?: 2500,
+                    waterGoalMl = prefs.waterGoalMl,
                     supplements = supplements,
-                    takenSupplementIds = takenIds.toSet()
+                    takenSupplementIds = takenIds.toSet(),
+                    stepsCount = habits?.stepsCount ?: 0,
+                    stepsGoal = prefs.stepsGoal,
                 )
             }
         }
@@ -68,9 +81,12 @@ class DashboardViewModel(private val repository: FitLogRepository) : ViewModel()
         )
 
     fun shiftDay(days: Long) {
-        val next = selectedDate.value.plusDays(days)
-        if (!next.isAfter(LocalDate.now())) {
-            selectedDate.value = next
+        selectDate(selectedDate.value.plusDays(days))
+    }
+
+    fun selectDate(date: LocalDate) {
+        if (!date.isAfter(LocalDate.now())) {
+            selectedDate.value = date
         }
     }
 
@@ -101,12 +117,14 @@ class DashboardViewModel(private val repository: FitLogRepository) : ViewModel()
     }
 
     companion object {
-        fun factory(repository: FitLogRepository): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return DashboardViewModel(repository) as T
-                }
+        fun factory(
+            repository: FitLogRepository,
+            prefsRepository: UserPreferencesRepository
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return DashboardViewModel(repository, prefsRepository) as T
             }
+        }
     }
 }

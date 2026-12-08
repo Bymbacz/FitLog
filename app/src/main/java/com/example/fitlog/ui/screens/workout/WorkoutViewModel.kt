@@ -3,89 +3,102 @@ package com.example.fitlog.ui.screens.workout
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.fitlog.data.local.WorkoutSession
-import com.example.fitlog.data.local.WorkoutSessionWithDetails
-import com.example.fitlog.data.local.WorkoutType
+import com.example.fitlog.data.local.*
+import com.example.fitlog.data.preferences.UserPreferencesRepository
+import com.example.fitlog.data.repository.PlanExerciseDraft
 import com.example.fitlog.data.repository.StrengthSetDraft
 import com.example.fitlog.data.repository.WorkoutRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-enum class WorkoutFilter(val label: String) {
-    ALL("Wszystkie"),
-    STRENGTH("Siłownia"),
-    SWIMMING("Basen")
-}
-
 data class WorkoutUiState(
-    val selectedFilter: WorkoutFilter = WorkoutFilter.ALL,
+    val selectedFilterTypes: Set<WorkoutType> = emptySet(), // pusty = Wszystkie
+    val favoriteTypes: Set<WorkoutType> = setOf(WorkoutType.STRENGTH, WorkoutType.SWIMMING, WorkoutType.CLIMBING),
+    val defaultPoolLengthM: Int = 25,
     val workouts: List<WorkoutSessionWithDetails> = emptyList(),
+    val plans: List<WorkoutPlanWithExercises> = emptyList(),
     val weeklyCount: Int = 0,
     val weeklyKcal: Int = 0,
-    val weeklyPrimaryMetricLabel: String = "Objętość (7d)",
-    val weeklyPrimaryMetricValue: String = "0 kg",
+    val weeklyPrimaryMetricLabel: String = "Czas (7d)",
+    val weeklyPrimaryMetricValue: String = "0 min",
     val recentExerciseNames: List<String> = emptyList(),
-    val lastExerciseSummary: Map<String, String> = emptyMap()
+    val lastExerciseSummary: Map<String, String> = emptyMap(),
+    val lastExerciseWeight: Map<String, Float> = emptyMap()
 )
 
-class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() {
+class WorkoutViewModel(
+    private val repository: WorkoutRepository,
+    private val prefsRepository: UserPreferencesRepository
+) : ViewModel() {
 
-    private val filterFlow = MutableStateFlow(WorkoutFilter.ALL)
+    private val filterTypesFlow = MutableStateFlow<Set<WorkoutType>>(emptySet())
 
     val uiState: StateFlow<WorkoutUiState> = combine(
         repository.observeAllWorkouts(),
-        filterFlow
-    ) { allWorkouts, filter ->
-        val filtered = when (filter) {
-            WorkoutFilter.ALL -> allWorkouts
-            WorkoutFilter.STRENGTH -> allWorkouts.filter { it.session.type == WorkoutType.STRENGTH }
-            WorkoutFilter.SWIMMING -> allWorkouts.filter { it.session.type == WorkoutType.SWIMMING }
+        repository.observeWorkoutPlans(),
+        prefsRepository.preferencesFlow,
+        filterTypesFlow
+    ) { allWorkouts, plans, prefs, selectedTypes ->
+        val filtered = if (selectedTypes.isEmpty()) {
+            allWorkouts
+        } else {
+            allWorkouts.filter { selectedTypes.contains(it.session.type) }
         }
 
         val weekCutoff = LocalDate.now().minusDays(6).toEpochDay()
         val last7Days = filtered.filter { it.session.dateEpochDay >= weekCutoff }
 
-        val (metricLabel, metricValue) = when (filter) {
-            WorkoutFilter.SWIMMING -> {
-                val meters = last7Days.sumOf { it.swimmingDetail?.distanceMeters ?: 0 }
+        val singleSelected = selectedTypes.singleOrNull()
+        val (metricLabel, metricValue) = when {
+            singleSelected == WorkoutType.SWIMMING -> {
+                val meters = last7Days.sumOf { it.effectiveDistanceMeters() }
                 "Dystans (7d)" to "$meters m"
             }
-            WorkoutFilter.STRENGTH -> {
-                val volume = last7Days.sumOf { it.totalVolumeKg().toDouble() }.toInt()
-                "Objętość (7d)" to "$volume kg"
+            singleSelected != null && singleSelected.tracksDistance -> {
+                val km = last7Days.sumOf { it.effectiveDistanceMeters() } / 1000.0
+                "Dystans (7d)" to "%.1f km".format(km)
             }
-            WorkoutFilter.ALL -> {
-                val minutes = last7Days.sumOf { it.session.durationMinutes }
-                "Czas (7d)" to "$minutes min"
+            singleSelected == WorkoutType.STRENGTH -> {
+                val vol = last7Days.sumOf { it.totalVolumeKg().toDouble() }.toInt()
+                "Objętość (7d)" to "$vol kg"
+            }
+            else -> {
+                val mins = last7Days.sumOf { it.session.durationMinutes }
+                "Czas (7d)" to "$mins min"
             }
         }
 
-        // Wyciągamy ostatni zapisany wynik każdego ćwiczenia (lista jest posortowana od najnowszych)
-        val lastByExercise = linkedMapOf<String, String>()
+        // Ostatni wynik dla każdego ćwiczenia siłowego (używany też w Trybie aktywnego treningu)
+        val lastSummary = linkedMapOf<String, String>()
+        val lastWeight = linkedMapOf<String, Float>()
         val originalNames = linkedMapOf<String, String>()
         allWorkouts
             .filter { it.session.type == WorkoutType.STRENGTH }
             .forEach { workout ->
                 workout.strengthSets.groupBy { it.exerciseName.trim().lowercase() }.forEach { (key, sets) ->
-                    if (key.isNotBlank() && !lastByExercise.containsKey(key)) {
+                    if (key.isNotBlank() && !lastSummary.containsKey(key)) {
                         val best = sets.maxByOrNull { it.weightKg } ?: sets.first()
-                        val weightStr = formatWeight(best.weightKg)
-                        lastByExercise[key] = "${sets.size}×${best.reps} @ $weightStr kg"
+                        lastSummary[key] = "${sets.size}×${best.reps} @ ${formatWeight(best.weightKg)} kg"
+                        lastWeight[key] = best.weightKg
                         originalNames[key] = sets.first().exerciseName.trim()
                     }
                 }
             }
 
         WorkoutUiState(
-            selectedFilter = filter,
+            selectedFilterTypes = selectedTypes,
+            favoriteTypes = prefs.favoriteWorkoutTypes,
+            defaultPoolLengthM = prefs.defaultPoolLengthM,
             workouts = filtered,
+            plans = plans,
             weeklyCount = last7Days.size,
             weeklyKcal = last7Days.sumOf { it.session.caloriesBurned },
             weeklyPrimaryMetricLabel = metricLabel,
             weeklyPrimaryMetricValue = metricValue,
-            recentExerciseNames = originalNames.values.take(8),
-            lastExerciseSummary = lastByExercise
+            recentExerciseNames = originalNames.values.take(10),
+            lastExerciseSummary = lastSummary,
+            lastExerciseWeight = lastWeight
         )
     }.stateIn(
         scope = viewModelScope,
@@ -93,8 +106,12 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         initialValue = WorkoutUiState()
     )
 
-    fun setFilter(filter: WorkoutFilter) {
-        filterFlow.value = filter
+    fun applyFilter(types: Set<WorkoutType>) {
+        filterTypesFlow.value = types
+    }
+
+    fun toggleFavorite(type: WorkoutType) {
+        viewModelScope.launch { prefsRepository.toggleFavoriteWorkoutType(type) }
     }
 
     fun addStrengthWorkout(
@@ -102,7 +119,8 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         durationMinutes: Int,
         caloriesBurned: Int,
         notes: String,
-        sets: List<StrengthSetDraft>
+        sets: List<StrengthSetDraft>,
+        dateEpochDay: Long,
     ) {
         viewModelScope.launch {
             repository.saveStrengthWorkout(
@@ -111,7 +129,7 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
                 durationMinutes = durationMinutes,
                 caloriesBurned = caloriesBurned,
                 notes = notes,
-                sets = sets
+                sets = sets,
             )
         }
     }
@@ -123,7 +141,8 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         distanceMeters: Int,
         poolLengthMeters: Int,
         style: String,
-        notes: String
+        notes: String,
+        dateEpochDay: Long
     ) {
         viewModelScope.launch {
             repository.saveSwimmingWorkout(
@@ -139,20 +158,79 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         }
     }
 
+    fun addGenericActivity(
+        type: WorkoutType,
+        title: String,
+        durationMinutes: Int,
+        caloriesBurned: Int,
+        distanceMeters: Int,
+        subtypeTag: String,
+        notes: String,
+        dateEpochDay: Long
+    ) {
+        viewModelScope.launch {
+            repository.saveGenericActivity(
+                dateEpochDay = LocalDate.now().toEpochDay(),
+                type = type,
+                title = title,
+                durationMinutes = durationMinutes,
+                caloriesBurned = caloriesBurned,
+                distanceMeters = distanceMeters,
+                subtypeTag = subtypeTag,
+                notes = notes
+            )
+        }
+    }
+
+    fun createPlan(name: String, exercises: List<PlanExerciseDraft>) {
+        viewModelScope.launch { repository.saveWorkoutPlan(name, exercises) }
+    }
+
+    fun deletePlan(plan: WorkoutPlan) {
+        viewModelScope.launch { repository.deleteWorkoutPlan(plan) }
+    }
+
     fun deleteWorkout(session: WorkoutSession) {
         viewModelScope.launch { repository.deleteWorkout(session) }
+    }
+
+    fun updateWorkout(
+        existing: WorkoutSessionWithDetails,
+        dateEpochDay: Long,
+        title: String,
+        durationMinutes: Int,
+        caloriesBurned: Int,
+        distanceMeters: Int,
+        subtypeTag: String,
+        notes: String
+    ) {
+        viewModelScope.launch {
+            val updatedSession = existing.session.copy(
+                dateEpochDay = dateEpochDay,
+                title = title.ifBlank { existing.session.title }.trim(),
+                durationMinutes = durationMinutes.coerceAtLeast(0),
+                caloriesBurned = caloriesBurned.coerceAtLeast(0),
+                distanceMeters = distanceMeters.coerceAtLeast(0),
+                subtypeTag = subtypeTag.trim(),
+                notes = notes.trim()
+            )
+            val updatedSwim = existing.swimmingDetail?.copy(distanceMeters = distanceMeters.coerceAtLeast(0))
+            repository.updateWorkoutSession(updatedSession, updatedSwim)
+        }
     }
 
     companion object {
         fun formatWeight(weight: Float): String =
             if (weight % 1f == 0f) weight.toInt().toString() else "%.1f".format(weight)
 
-        fun factory(repository: WorkoutRepository): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return WorkoutViewModel(repository) as T
-                }
+        fun factory(
+            repository: WorkoutRepository,
+            prefsRepository: UserPreferencesRepository
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return WorkoutViewModel(repository, prefsRepository) as T
             }
+        }
     }
 }

@@ -1,11 +1,15 @@
 package com.example.fitlog.ui.screens.progress
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.fitlog.data.local.BodyMeasurement
+import com.example.fitlog.data.local.PoseType
+import com.example.fitlog.data.local.ProgressPhoto
 import com.example.fitlog.data.local.WorkoutSessionWithDetails
 import com.example.fitlog.data.local.WorkoutType
+import com.example.fitlog.data.repository.PhotoRepository
 import com.example.fitlog.data.repository.ProgressRepository
 import com.example.fitlog.data.repository.WorkoutRepository
 import com.example.fitlog.ui.components.ChartPoint
@@ -34,12 +38,6 @@ enum class BodyMetric(val label: String, val unit: String) {
     THIGH("Udo", "cm")
 }
 
-enum class ActivityChartFilter(val label: String) {
-    ALL("Wszystkie"),
-    STRENGTH("Siłownia"),
-    SWIMMING("Basen")
-}
-
 enum class WorkoutChartMetric(val label: String) {
     FREQUENCY("Częstotliwość"),
     CALORIES("Kalorie"),
@@ -50,10 +48,11 @@ data class ProgressUiState(
     val category: ProgressCategory = ProgressCategory.BODY,
     val timeRange: TimeRange = TimeRange.DAYS_30,
     val bodyMetric: BodyMetric = BodyMetric.WEIGHT,
-    val activityFilter: ActivityChartFilter = ActivityChartFilter.ALL,
+    val selectedActivityTypes: Set<WorkoutType> = emptySet(),
     val workoutMetric: WorkoutChartMetric = WorkoutChartMetric.FREQUENCY,
+    val photos: List<ProgressPhoto> = emptyList(),
+    val allWorkouts: List<WorkoutSessionWithDetails> = emptyList(),
 
-    // Dane wykresu aktywnego w danym momencie
     val chartTitle: String = "Waga ciała",
     val chartPoints: List<ChartPoint> = emptyList(),
     val chartUnit: String = "kg",
@@ -62,7 +61,6 @@ data class ProgressUiState(
     val deltaLabel: String? = null,
     val isPositiveTrend: Boolean = true,
 
-    // Najnowsze pomiary i pełna historia
     val latestWeight: Float? = null,
     val latestWaist: Float? = null,
     val latestChest: Float? = null,
@@ -73,30 +71,32 @@ data class ProgressUiState(
 
 class ProgressViewModel(
     private val progressRepository: ProgressRepository,
-    private val workoutRepository: WorkoutRepository
+    private val workoutRepository: WorkoutRepository,
+    private val photoRepository: PhotoRepository
 ) : ViewModel() {
 
     private val categoryFlow = MutableStateFlow(ProgressCategory.BODY)
     private val timeRangeFlow = MutableStateFlow(TimeRange.DAYS_30)
     private val bodyMetricFlow = MutableStateFlow(BodyMetric.WEIGHT)
-    private val activityFilterFlow = MutableStateFlow(ActivityChartFilter.ALL)
+    private val selectedActivityTypesFlow = MutableStateFlow<Set<WorkoutType>>(emptySet())
     private val workoutMetricFlow = MutableStateFlow(WorkoutChartMetric.FREQUENCY)
 
     private val filterParamsFlow = combine(
         categoryFlow,
         timeRangeFlow,
         bodyMetricFlow,
-        activityFilterFlow,
+        selectedActivityTypesFlow,
         workoutMetricFlow
-    ) { category, range, bodyMetric, activityFilter, workoutMetric ->
-        FilterParams(category, range, bodyMetric, activityFilter, workoutMetric)
+    ) { category, range, bodyMetric, selectedTypes, workoutMetric ->
+        FilterParams(category, range, bodyMetric, selectedTypes, workoutMetric)
     }
 
     val uiState: StateFlow<ProgressUiState> = combine(
         progressRepository.observeAllMeasurements(),
         workoutRepository.observeAllWorkouts(),
+        photoRepository.observeAllPhotos(),
         filterParamsFlow
-    ) { measurements, workouts, params ->
+    ) { measurements, workouts, photos, params ->
         val today = LocalDate.now()
         val cutoffDay = today.minusDays(params.range.days - 1).toEpochDay()
         val shortDateFormatter = DateTimeFormatter.ofPattern("d.MM", Locale("pl", "PL"))
@@ -129,8 +129,10 @@ class ProgressViewModel(
                 category = params.category,
                 timeRange = params.range,
                 bodyMetric = params.bodyMetric,
-                activityFilter = params.activityFilter,
+                selectedActivityTypes = params.selectedActivityTypes,
                 workoutMetric = params.workoutMetric,
+                photos = photos,
+                allWorkouts = workouts,
                 chartTitle = "${params.bodyMetric.label} · ${params.range.label}",
                 chartPoints = filtered,
                 chartUnit = params.bodyMetric.unit,
@@ -151,19 +153,13 @@ class ProgressViewModel(
         } else {
             val activityFiltered = workouts
                 .filter { it.session.dateEpochDay >= cutoffDay }
-                .filter { w ->
-                    when (params.activityFilter) {
-                        ActivityChartFilter.ALL -> true
-                        ActivityChartFilter.STRENGTH -> w.session.type == WorkoutType.STRENGTH
-                        ActivityChartFilter.SWIMMING -> w.session.type == WorkoutType.SWIMMING
-                    }
-                }
+                .filter { w -> params.selectedActivityTypes.isEmpty() || params.selectedActivityTypes.contains(w.session.type) }
                 .sortedBy { it.session.dateEpochDay }
 
             val workoutChart = buildWorkoutChart(
                 workouts = activityFiltered,
                 range = params.range,
-                activityFilter = params.activityFilter,
+                selectedTypes = params.selectedActivityTypes,
                 metric = params.workoutMetric,
                 today = today,
                 shortDateFormatter = shortDateFormatter,
@@ -174,8 +170,10 @@ class ProgressViewModel(
                 category = params.category,
                 timeRange = params.range,
                 bodyMetric = params.bodyMetric,
-                activityFilter = params.activityFilter,
+                selectedActivityTypes = params.selectedActivityTypes,
                 workoutMetric = params.workoutMetric,
+                photos = photos,
+                allWorkouts = workouts,
                 chartTitle = workoutChart.title,
                 chartPoints = workoutChart.points,
                 chartUnit = workoutChart.unit,
@@ -200,10 +198,12 @@ class ProgressViewModel(
     fun setCategory(category: ProgressCategory) { categoryFlow.value = category }
     fun setTimeRange(range: TimeRange) { timeRangeFlow.value = range }
     fun setBodyMetric(metric: BodyMetric) { bodyMetricFlow.value = metric }
-    fun setActivityFilter(filter: ActivityChartFilter) { activityFilterFlow.value = filter }
+    fun setActivityFilter(types: Set<WorkoutType>) { selectedActivityTypesFlow.value = types }
     fun setWorkoutMetric(metric: WorkoutChartMetric) { workoutMetricFlow.value = metric }
 
-    fun addMeasurement(
+    fun saveMeasurement(
+        existingId: Long = 0L,
+        dateEpochDay: Long = LocalDate.now().toEpochDay(),
         weightKg: Float?,
         waistCm: Float?,
         chestCm: Float?,
@@ -214,7 +214,8 @@ class ProgressViewModel(
         viewModelScope.launch {
             progressRepository.addMeasurement(
                 BodyMeasurement(
-                    dateEpochDay = LocalDate.now().toEpochDay(),
+                    id = existingId,
+                    dateEpochDay = dateEpochDay,
                     weightKg = weightKg,
                     waistCm = waistCm,
                     chestCm = chestCm,
@@ -229,6 +230,14 @@ class ProgressViewModel(
         viewModelScope.launch { progressRepository.deleteMeasurement(measurement) }
     }
 
+    fun linkGalleryPhoto(uri: Uri, poseType: PoseType) {
+        viewModelScope.launch { photoRepository.linkGalleryPhoto(uri, poseType) }
+    }
+
+    fun deletePhoto(photo: ProgressPhoto) {
+        viewModelScope.launch { photoRepository.deletePhoto(photo) }
+    }
+
     private fun extractBodyValue(m: BodyMeasurement, metric: BodyMetric): Float? = when (metric) {
         BodyMetric.WEIGHT -> m.weightKg
         BodyMetric.WAIST -> m.waistCm
@@ -240,18 +249,25 @@ class ProgressViewModel(
     private fun buildWorkoutChart(
         workouts: List<WorkoutSessionWithDetails>,
         range: TimeRange,
-        activityFilter: ActivityChartFilter,
+        selectedTypes: Set<WorkoutType>,
         metric: WorkoutChartMetric,
         today: LocalDate,
         shortDateFormatter: DateTimeFormatter,
         dayNameFormatter: DateTimeFormatter
     ): WorkoutChartResult {
+        val singleType = selectedTypes.singleOrNull()
+        val filterLabel = when (selectedTypes.size) {
+            0 -> "Wszystkie"
+            1 -> singleType!!.label
+            else -> "Wybrane (${selectedTypes.size})"
+        }
+
         return when (metric) {
             WorkoutChartMetric.FREQUENCY -> {
                 val points = bucketWorkouts(workouts, range, today, dayNameFormatter) { list -> list.size.toFloat() }
                 val total = workouts.size
                 WorkoutChartResult(
-                    title = "Częstotliwość · ${activityFilter.label}",
+                    title = "Częstotliwość · $filterLabel",
                     points = points,
                     unit = "sesji",
                     isLineChart = false,
@@ -266,7 +282,7 @@ class ProgressViewModel(
                 }
                 val totalKcal = workouts.sumOf { it.session.caloriesBurned }
                 WorkoutChartResult(
-                    title = "Spalone kalorie · ${activityFilter.label}",
+                    title = "Spalone kalorie · $filterLabel",
                     points = points,
                     unit = "kcal",
                     isLineChart = false,
@@ -276,19 +292,19 @@ class ProgressViewModel(
                 )
             }
             WorkoutChartMetric.PERFORMANCE -> {
-                val (unit, title, valueSelector) = when (activityFilter) {
-                    ActivityChartFilter.SWIMMING -> Triple(
-                        "m",
-                        "Progres dystansu · Basen"
-                    ) { w: WorkoutSessionWithDetails -> (w.swimmingDetail?.distanceMeters ?: 0).toFloat() }
-                    ActivityChartFilter.STRENGTH -> Triple(
-                        "kg",
-                        "Objętość treningowa · Siłownia"
-                    ) { w: WorkoutSessionWithDetails -> w.totalVolumeKg() }
-                    ActivityChartFilter.ALL -> Triple(
-                        "min",
-                        "Czas trwania sesji · Wszystkie"
-                    ) { w: WorkoutSessionWithDetails -> w.session.durationMinutes.toFloat() }
+                val (unit, title, valueSelector) = when {
+                    singleType == WorkoutType.SWIMMING -> Triple("m", "Progres dystansu · Basen") { w: WorkoutSessionWithDetails ->
+                        w.effectiveDistanceMeters().toFloat()
+                    }
+                    singleType != null && singleType.tracksDistance -> Triple("km", "Progres dystansu · ${singleType.label}") { w: WorkoutSessionWithDetails ->
+                        w.effectiveDistanceMeters() / 1000f
+                    }
+                    singleType == WorkoutType.STRENGTH -> Triple("kg", "Objętość treningowa · Siłownia") { w: WorkoutSessionWithDetails ->
+                        w.totalVolumeKg()
+                    }
+                    else -> Triple("min", "Czas sesji · $filterLabel") { w: WorkoutSessionWithDetails ->
+                        w.session.durationMinutes.toFloat()
+                    }
                 }
 
                 val points = workouts.map { w ->
@@ -337,7 +353,6 @@ class ProgressViewModel(
                 }
             }
             TimeRange.DAYS_30 -> {
-                // 5 czystych przedziałów po 6 dni
                 (4 downTo 0).map { idx ->
                     val endDay = today.minusDays(idx * 6L).toEpochDay()
                     val startDay = today.minusDays(idx * 6L + 5L).toEpochDay()
@@ -346,7 +361,6 @@ class ProgressViewModel(
                 }
             }
             TimeRange.DAYS_90 -> {
-                // 6 przedziałów dwutygodniowych
                 (5 downTo 0).map { idx ->
                     val endDay = today.minusDays(idx * 15L).toEpochDay()
                     val startDay = today.minusDays(idx * 15L + 14L).toEpochDay()
@@ -361,7 +375,7 @@ class ProgressViewModel(
         val category: ProgressCategory,
         val range: TimeRange,
         val bodyMetric: BodyMetric,
-        val activityFilter: ActivityChartFilter,
+        val selectedActivityTypes: Set<WorkoutType>,
         val workoutMetric: WorkoutChartMetric
     )
 
@@ -378,11 +392,12 @@ class ProgressViewModel(
     companion object {
         fun factory(
             progressRepository: ProgressRepository,
-            workoutRepository: WorkoutRepository
+            workoutRepository: WorkoutRepository,
+            photoRepository: PhotoRepository
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return ProgressViewModel(progressRepository, workoutRepository) as T
+                return ProgressViewModel(progressRepository, workoutRepository, photoRepository) as T
             }
         }
     }

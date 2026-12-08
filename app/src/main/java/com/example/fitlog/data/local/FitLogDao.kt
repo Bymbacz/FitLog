@@ -57,4 +57,32 @@ interface FitLogDao {
 
     @Query("DELETE FROM supplement_logs WHERE dateEpochDay = :epochDay AND supplementId = :supplementId")
     suspend fun deleteSupplementLog(epochDay: Long, supplementId: Long)
+
+    // --- ZAPYTANIA ZAKRESOWE POD EKSPORT MARKDOWN ---
+    @Query("SELECT * FROM meal_entries WHERE dateEpochDay BETWEEN :startDay AND :endDay ORDER BY dateEpochDay ASC, timeMinutesOfDay ASC")
+    suspend fun getMealsInRange(startDay: Long, endDay: Long): List<MealEntry>
+
+    @Query("SELECT * FROM daily_habits WHERE dateEpochDay BETWEEN :startDay AND :endDay ORDER BY dateEpochDay ASC")
+    suspend fun getHabitsInRange(startDay: Long, endDay: Long): List<DailyHabits>
+
+    @Query("SELECT * FROM supplement_items WHERE isActive = 1 ORDER BY id ASC")
+    suspend fun getActiveSupplementsOnce(): List<SupplementItem>
+
+    @Query("SELECT * FROM supplement_logs WHERE dateEpochDay BETWEEN :startDay AND :endDay")
+    suspend fun getSupplementLogsInRange(startDay: Long, endDay: Long): List<SupplementLog>
+
+    @Query("SELECT * FROM meal_entries")
+    suspend fun getAllMealsOnce(): List<MealEntry>
+
+    @Query("SELECT * FROM meal_templates")
+    suspend fun getAllMealTemplatesOnce(): List<MealTemplate>
+
+    @Query("SELECT * FROM daily_habits")
+    suspend fun getAllHabitsOnce(): List<DailyHabits>
+
+    @Query("SELECT * FROM supplement_items")
+    suspend fun getAllSupplementsOnce(): List<SupplementItem>
+
+    @Query("SELECT * FROM supplement_logs")
+    suspend fun getAllSupplementLogsOnce(): List<SupplementLog>
 }

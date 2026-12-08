@@ -9,10 +9,22 @@ data class StrengthSetDraft(
     val weightKg: Float
 )
 
+data class PlanExerciseDraft(
+    val exerciseName: String,
+    val targetSets: Int,
+    val targetReps: Int
+)
+
 class WorkoutRepository(private val workoutDao: WorkoutDao) {
 
     fun observeAllWorkouts(): Flow<List<WorkoutSessionWithDetails>> =
         workoutDao.observeAllWorkouts()
+
+    fun observeWorkoutPlans(): Flow<List<WorkoutPlanWithExercises>> =
+        workoutDao.observeWorkoutPlans()
+
+    suspend fun getWorkoutPlanById(planId: Long): WorkoutPlanWithExercises? =
+        workoutDao.getWorkoutPlanById(planId)
 
     suspend fun saveStrengthWorkout(
         dateEpochDay: Long,
@@ -20,7 +32,8 @@ class WorkoutRepository(private val workoutDao: WorkoutDao) {
         durationMinutes: Int,
         caloriesBurned: Int,
         notes: String,
-        sets: List<StrengthSetDraft>
+        sets: List<StrengthSetDraft>,
+        subtypeTag: String = ""
     ) {
         val sessionId = workoutDao.insertSession(
             WorkoutSession(
@@ -29,6 +42,7 @@ class WorkoutRepository(private val workoutDao: WorkoutDao) {
                 title = title.ifBlank { "Trening siłowy" }.trim(),
                 durationMinutes = durationMinutes.coerceAtLeast(0),
                 caloriesBurned = caloriesBurned.coerceAtLeast(0),
+                subtypeTag = subtypeTag.trim(),
                 notes = notes.trim()
             )
         )
@@ -63,6 +77,8 @@ class WorkoutRepository(private val workoutDao: WorkoutDao) {
                 title = title.ifBlank { "Basen" }.trim(),
                 durationMinutes = durationMinutes.coerceAtLeast(0),
                 caloriesBurned = caloriesBurned.coerceAtLeast(0),
+                distanceMeters = distanceMeters.coerceAtLeast(0),
+                subtypeTag = style.trim(),
                 notes = notes.trim()
             )
         )
@@ -76,5 +92,56 @@ class WorkoutRepository(private val workoutDao: WorkoutDao) {
         )
     }
 
+    suspend fun saveGenericActivity(
+        dateEpochDay: Long,
+        type: WorkoutType,
+        title: String,
+        durationMinutes: Int,
+        caloriesBurned: Int,
+        distanceMeters: Int,
+        subtypeTag: String,
+        notes: String
+    ) {
+        workoutDao.insertSession(
+            WorkoutSession(
+                dateEpochDay = dateEpochDay,
+                type = type,
+                title = title.ifBlank { type.label }.trim(),
+                durationMinutes = durationMinutes.coerceAtLeast(0),
+                caloriesBurned = caloriesBurned.coerceAtLeast(0),
+                distanceMeters = distanceMeters.coerceAtLeast(0),
+                subtypeTag = subtypeTag.trim(),
+                notes = notes.trim()
+            )
+        )
+    }
+
+    suspend fun saveWorkoutPlan(name: String, exercises: List<PlanExerciseDraft>) {
+        if (name.isBlank() || exercises.isEmpty()) return
+        val planId = workoutDao.insertPlan(WorkoutPlan(name = name.trim()))
+        val entities = exercises.mapIndexed { idx, ex ->
+            WorkoutPlanExercise(
+                planId = planId,
+                orderIndex = idx,
+                exerciseName = ex.exerciseName.trim(),
+                targetSets = ex.targetSets.coerceIn(1, 20),
+                targetReps = ex.targetReps.coerceIn(1, 100)
+            )
+        }
+        workoutDao.insertPlanExercises(entities)
+    }
+
+    suspend fun deleteWorkoutPlan(plan: WorkoutPlan) = workoutDao.deletePlan(plan)
+
     suspend fun deleteWorkout(session: WorkoutSession) = workoutDao.deleteSession(session)
+
+    suspend fun updateWorkoutSession(
+        session: WorkoutSession,
+        updatedSwimmingDetail: SwimmingDetail? = null
+    ) {
+        workoutDao.insertSession(session)
+        if (updatedSwimmingDetail != null) {
+            workoutDao.insertSwimmingDetail(updatedSwimmingDetail)
+        }
+    }
 }

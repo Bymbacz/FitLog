@@ -1,0 +1,180 @@
+<resources>
+    <string name="app_name">FitLog</string>
+
+    <!-- Common -->
+    <string name="common_today">Today</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_choose">Select</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_back">Back</string>
+
+    <!-- Progress screen -->
+    <string name="progress_title">Progress</string>
+    <string name="progress_add_measurement">Measure</string>
+    <string name="progress_tab_charts">Charts</string>
+    <string name="progress_tab_measurements">Measurements</string>
+    <string name="progress_tab_physique">Physique</string>
+
+    <!-- Physique / Timelapse -->
+    <string name="physique_add_from_gallery">Gallery</string>
+    <string name="physique_gallery_hint">Gallery photos are linked directly without duplicating files.</string>
+    <string name="physique_subtab_gallery">Gallery</string>
+    <string name="physique_subtab_compare">Before / After</string>
+    <string name="physique_subtab_timelapse">Timelapse</string>
+    <string name="physique_pose_front">Front</string>
+    <string name="physique_pose_side">Side</string>
+    <string name="physique_pose_back">Back</string>
+    <string name="physique_empty_title">No physique photos yet</string>
+    <string name="physique_empty_desc">Start a guided photo session with ghost overlay and pose matching, or link an existing gallery photo.</string>
+    <string name="physique_need_two_photos">Add at least 2 photos for this pose to unlock comparison or timelapse.</string>
+    <string name="physique_before">Before</string>
+    <string name="physique_after">After</string>
+    <string name="physique_compare_header">%1$s vs %2$s</string>
+    <string name="physique_drag_slider">Drag the slider to compare</string>
+    <string name="physique_play">Play</string>
+    <string name="physique_pause">Pause</string>
+
+    <!-- Guided Photo Session -->
+    <string name="session_title">Photo Session</string>
+    <string name="session_step_counter">Step %1$d/3 · %2$s</string>
+    <string name="session_ghost_overlay">Overlay</string>
+    <string name="session_auto_pose">Auto-pose</string>
+    <string name="session_voice">Voice</string>
+    <string name="session_gesture_hint">Raise your hand overhead or say \"Start\" / \"Photo\"</string>
+    <string name="session_pose_matched">Great alignment! Hold still…</string>
+    <string name="session_pose_step_back">Take a step back</string>
+    <string name="session_pose_step_closer">Move a bit closer</string>
+    <string name="session_pose_move_left">Move left</string>
+    <string name="session_pose_move_right">Move right</string>
+    <string name="session_pose_detecting">Stand in frame (upper body visible)</string>
+    <string name="session_no_reference">First photo for this pose — get comfortable</string>
+    <string name="session_skip">Skip</string>
+    <string name="session_finish">Finish</string>
+    <string name="session_camera_permission_title">Camera permission required</string>
+    <string name="session_camera_permission_btn">Grant camera access</string>
+
+    <!-- Sports catalog -->
+    <string name="sport_strength">Gym</string>
+    <string name="sport_swimming">Swimming</string>
+    <string name="sport_climbing">Climbing</string>
+    <string name="sport_running">Running</string>
+    <string name="sport_skating">Skating</string>
+    <string name="sport_skiing">Skiing</string>
+    <string name="sport_cycling">Cycling</string>
+    <string name="sport_hiking">Hiking / Walk</string>
+    <string name="sport_cardio">Cardio</string>
+    <string name="sport_other">Other</string>
+
+    <!-- Workouts 2.0 -->
+    <string name="workout_title">Workouts</string>
+    <string name="workout_add_activity">Activity</string>
+    <string name="workout_tab_history">History</string>
+    <string name="workout_tab_plans">Gym Plans</string>
+    <string name="workout_filter_all">Activity: All</string>
+    <string name="workout_filter_single">Activity: %1$s</string>
+    <string name="workout_filter_multi">Activities: selected (%1$d)</string>
+    <string name="workout_filter_title">Filter activities</string>
+    <string name="workout_filter_reset">All</string>
+    <string name="workout_filter_apply">Apply</string>
+    <string name="workout_picker_title">Add activity</string>
+    <string name="workout_picker_favorites">Favorites</string>
+    <string name="workout_picker_all">All activities</string>
+    <string name="workout_presets_label">Session preset</string>
+    <string name="workout_distance_meters">Distance (m)</string>
+    <string name="workout_distance_km">Distance (km)</string>
+    <string name="workout_save_activity">Save activity</string>
+
+    <!-- Gym plans & Active Workout -->
+    <string name="plan_new">New gym plan</string>
+    <string name="plan_empty_title">No saved plans yet</string>
+    <string name="plan_empty_desc">Create a reusable template (e.g. FBW A, Push, Pull) to guide your sets step by step at the gym.</string>
+    <string name="plan_start">Start</string>
+    <string name="plan_name_label">Plan name (e.g. FBW A)</string>
+    <string name="plan_exercises_count">%1$d ex. · %2$d sets</string>
+    <string name="plan_add_exercise">Add exercise to plan</string>
+    <string name="plan_target_sets">Sets</string>
+    <string name="plan_target_reps">Reps</string>
+    <string name="plan_save">Save plan</string>
+
+    <string name="active_workout_step">Exercise %1$d/%2$d</string>
+    <string name="active_workout_prev_hint">Last time: %1$s</string>
+    <string name="active_workout_set_label">Set %1$d</string>
+    <string name="active_workout_rest_title">Rest</string>
+    <string name="active_workout_rest_skip">Skip</string>
+    <string name="active_workout_prev_ex">Previous</string>
+    <string name="active_workout_next_ex">Next</string>
+    <string name="active_workout_finish">Finish</string>
+    <string name="active_workout_summary_title">Workout Summary</string>
+    <string name="active_workout_save_finish">Save workout</string>
+    <string name="active_workout_completed_sets">Completed sets: %1$d</string>
+    <string name="active_workout_total_volume">Volume: %1$d kg</string>
+
+    <!-- Dashboard: Steps -->
+    <string name="dashboard_steps_title">Steps (Suunto / Health)</string>
+    <string name="dashboard_steps_goal">Goal: %1$d</string>
+
+    <!-- Settings: Health Connect -->
+    <string name="settings_hc_section">Integrations · Health Connect</string>
+    <string name="settings_hc_desc">Imports daily steps and workouts from Suunto watch and body weight from VitaFit scale (directly or via Google Fit).</string>
+    <string name="settings_hc_status_connected">Connected · permissions granted</string>
+    <string name="settings_hc_status_needed">Health Connect permissions required</string>
+    <string name="settings_hc_status_unavailable">Health Connect is unavailable on this device</string>
+    <string name="settings_hc_btn_connect">Connect Health Connect</string>
+    <string name="settings_hc_btn_sync">Sync now (14 days)</string>
+    <string name="settings_hc_syncing">Syncing…</string>
+    <string name="settings_hc_sync_result">Synced: %1$d workouts, %2$d weights, %3$d step days</string>
+    <string name="settings_hc_sync_error">Sync failed: %1$s</string>
+    <string name="settings_steps_goal_label">Daily steps</string>
+
+    <!-- Settings: Notifications (WorkManager) -->
+    <string name="settings_notif_section">Scheduled Reminders</string>
+    <string name="settings_notif_weekly_title">Weekly summary</string>
+    <string name="settings_notif_weekly_desc">Sunday 19:00 · Markdown report reminder</string>
+    <string name="settings_notif_monthly_title">Monthly check-in &amp; photos</string>
+    <string name="settings_notif_monthly_desc">Every 30 days · physique session and monthly summary</string>
+    <string name="settings_notif_daily_title">Daily habits (water &amp; supplements)</string>
+    <string name="settings_notif_daily_desc">Daily around 18:00 · quick day check-in</string>
+
+    <!-- System notification texts -->
+    <string name="notif_channel_name">FitLog Reminders</string>
+    <string name="notif_weekly_title">Weekly summary time</string>
+    <string name="notif_weekly_body">Review your progress charts and export your weekly Markdown report.</string>
+    <string name="notif_monthly_title">Monthly physique check-in</string>
+    <string name="notif_monthly_body">Take a new guided photo session (Front/Side/Back) and view your timelapse.</string>
+    <string name="notif_daily_title">Log today\'s habits</string>
+    <string name="notif_daily_body">Remember your water intake, supplements, and meals.</string>
+
+    <!-- Backup / Restore & Edit -->
+    <string name="settings_backup_export">Export backup (.json)</string>
+    <string name="settings_backup_import">Restore backup (.json)</string>
+    <string name="settings_backup_exported">Backup saved successfully</string>
+    <string name="settings_backup_imported">Backup restored successfully</string>
+    <string name="settings_backup_error">Backup error: %1$s</string>
+    <string name="common_date">Date</string>
+    <string name="common_edit">Edit</string>
+    <string name="edit_meal_title">Edit meal</string>
+    <string name="edit_measurement_title">Edit measurement</string>
+    <string name="edit_workout_title">Edit workout</string>
+
+    <!-- Timelapse MP4 Export -->
+    <string name="timelapse_export_mp4">Export video (MP4)</string>
+    <string name="timelapse_exporting">Rendering MP4 (%1$d/%2$d)…</string>
+    <string name="timelapse_export_error">Failed to export video: %1$s</string>
+
+    <!-- Barcode Scanner -->
+    <string name="barcode_scan_btn">Scan barcode</string>
+    <string name="barcode_scanner_title">Scan Barcode</string>
+    <string name="barcode_scanner_hint">Point the camera at the product barcode</string>
+    <string name="barcode_searching">Fetching product info…</string>
+    <string name="barcode_not_found">Product %1$s not found in Open Food Facts</string>
+
+    <!-- 1RM & PR Analytics -->
+    <string name="strength_analytics_title">Strength Analytics · 1RM &amp; PR</string>
+    <string name="strength_analytics_empty">Log strength workouts with weights to track estimated 1RM and PRs.</string>
+    <string name="strength_pr_weight">Weight PR</string>
+    <string name="strength_est_1rm">Est. 1RM</string>
+    <string name="strength_best_set">Best set</string>
+
+    <string name="session_no_pose_in_ref">No pose found on reference photo — align manually to overlay</string>
+</resources>

@@ -56,7 +56,7 @@ fun AnimatedLineChart(
     val maxVal = rawMax + range * 0.15f
     val midVal = (minVal + maxVal) / 2f
 
-    val gridColor = CardBorderColor
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
     val surfaceColor = MaterialTheme.colorScheme.surface
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -104,11 +104,14 @@ fun AnimatedLineChart(
                 }
 
                 // Współrzędne punktów
+                val edgeInset = 8.dp.toPx()
+                val usableWidth = (width - edgeInset * 2).coerceAtLeast(1f)
+
                 val coords = points.mapIndexed { index, pt ->
                     val x = if (points.size == 1) {
                         width / 2f
                     } else {
-                        index.toFloat() / (points.size - 1) * width
+                        edgeInset + (index.toFloat() / (points.size - 1)) * usableWidth
                     }
                     val normalizedY = (pt.value - minVal) / span
                     val y = height - (normalizedY * height)

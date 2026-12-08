@@ -1,3 +1,180 @@
 <resources>
     <string name="app_name">FitLog</string>
+
+    <!-- Wspólne -->
+    <string name="common_today">Dzisiaj</string>
+    <string name="common_cancel">Anuluj</string>
+    <string name="common_choose">Wybierz</string>
+    <string name="common_save">Zapisz</string>
+    <string name="common_delete">Usuń</string>
+    <string name="common_back">Wróć</string>
+
+    <!-- Ekran Progres -->
+    <string name="progress_title">Progres</string>
+    <string name="progress_add_measurement">Pomiar</string>
+    <string name="progress_tab_charts">Wykresy</string>
+    <string name="progress_tab_measurements">Pomiary</string>
+    <string name="progress_tab_physique">Sylwetka</string>
+
+    <!-- Moduł Sylwetka / Timelapse -->
+    <string name="physique_add_from_gallery">Z galerii</string>
+    <string name="physique_gallery_hint">Zdjęcia z galerii podpinane są jako odnośnik bez dublowania plików.</string>
+    <string name="physique_subtab_gallery">Galeria</string>
+    <string name="physique_subtab_compare">Przed / Po</string>
+    <string name="physique_subtab_timelapse">Timelapse</string>
+    <string name="physique_pose_front">Przód</string>
+    <string name="physique_pose_side">Bok</string>
+    <string name="physique_pose_back">Tył</string>
+    <string name="physique_empty_title">Brak zdjęć sylwetki</string>
+    <string name="physique_empty_desc">Uruchom sesję zdjęciową z nakładką i wykrywaniem pozy albo podepnij istniejące zdjęcie z galerii.</string>
+    <string name="physique_need_two_photos">Dodaj co najmniej 2 zdjęcia dla tej pozy, aby włączyć porównanie lub timelapse.</string>
+    <string name="physique_before">Przed</string>
+    <string name="physique_after">Po</string>
+    <string name="physique_compare_header">%1$s vs %2$s</string>
+    <string name="physique_drag_slider">Przeciągnij suwak, aby porównać sylwetkę</string>
+    <string name="physique_play">Odtwórz</string>
+    <string name="physique_pause">Pauza</string>
+
+    <!-- Inteligentna sesja zdjęciowa -->
+    <string name="session_title">Sesja sylwetkowa</string>
+    <string name="session_step_counter">Krok %1$d/3 · %2$s</string>
+    <string name="session_ghost_overlay">Nakładka</string>
+    <string name="session_auto_pose">Auto-poza</string>
+    <string name="session_voice">Głos</string>
+    <string name="session_gesture_hint">Unieś rękę nad głowę lub powiedz „Start” / „Zdjęcie”</string>
+    <string name="session_pose_matched">Idealna pozycja! Trzymaj…</string>
+    <string name="session_pose_step_back">Zrób krok w tył</string>
+    <string name="session_pose_step_closer">Podejdź nieco bliżej</string>
+    <string name="session_pose_move_left">Przesuń się w lewo</string>
+    <string name="session_pose_move_right">Przesuń się w prawo</string>
+    <string name="session_pose_detecting">Stań w kadrze (widoczna sylwetka)</string>
+    <string name="session_no_reference">Pierwsze zdjęcie tej pozy — ustaw się wygodnie</string>
+    <string name="session_skip">Pomiń</string>
+    <string name="session_finish">Zakończ</string>
+    <string name="session_camera_permission_title">Potrzebny dostęp do aparatu</string>
+    <string name="session_camera_permission_btn">Zezwól na aparat</string>
+
+    <!-- Katalog dyscyplin -->
+    <string name="sport_strength">Siłownia</string>
+    <string name="sport_swimming">Basen</string>
+    <string name="sport_climbing">Ścianka</string>
+    <string name="sport_running">Bieganie</string>
+    <string name="sport_skating">Łyżwy</string>
+    <string name="sport_skiing">Narty</string>
+    <string name="sport_cycling">Rower</string>
+    <string name="sport_hiking">Góry / Spacer</string>
+    <string name="sport_cardio">Cardio</string>
+    <string name="sport_other">Inna aktywność</string>
+
+    <!-- Ekran Treningi 2.0 -->
+    <string name="workout_title">Treningi</string>
+    <string name="workout_add_activity">Aktywność</string>
+    <string name="workout_tab_history">Historia</string>
+    <string name="workout_tab_plans">Plany siłowe</string>
+    <string name="workout_filter_all">Aktywność: Wszystkie</string>
+    <string name="workout_filter_single">Aktywność: %1$s</string>
+    <string name="workout_filter_multi">Aktywności: wybrane (%1$d)</string>
+    <string name="workout_filter_title">Filtruj dyscypliny</string>
+    <string name="workout_filter_reset">Wszystkie</string>
+    <string name="workout_filter_apply">Zastosuj</string>
+    <string name="workout_picker_title">Dodaj aktywność</string>
+    <string name="workout_picker_favorites">Ulubione</string>
+    <string name="workout_picker_all">Wszystkie dyscypliny</string>
+    <string name="workout_presets_label">Typ / preset sesji</string>
+    <string name="workout_distance_meters">Dystans (m)</string>
+    <string name="workout_distance_km">Dystans (km)</string>
+    <string name="workout_save_activity">Zapisz aktywność</string>
+
+    <!-- Plany siłowe i Tryb aktywnego treningu -->
+    <string name="plan_new">Nowy plan siłowy</string>
+    <string name="plan_empty_title">Brak zapisanych planów</string>
+    <string name="plan_empty_desc">Stwórz własny szablon (np. FBW A, Push, Pull), aby na siłowni przechodzić przez ćwiczenia krok po kroku.</string>
+    <string name="plan_start">Rozpocznij</string>
+    <string name="plan_name_label">Nazwa planu (np. FBW A)</string>
+    <string name="plan_exercises_count">%1$d ćw. · %2$d serii</string>
+    <string name="plan_add_exercise">Dodaj ćwiczenie do planu</string>
+    <string name="plan_target_sets">Serie</string>
+    <string name="plan_target_reps">Powt.</string>
+    <string name="plan_save">Zapisz plan</string>
+
+    <string name="active_workout_step">Ćwiczenie %1$d/%2$d</string>
+    <string name="active_workout_prev_hint">Poprzednio: %1$s</string>
+    <string name="active_workout_set_label">Seria %1$d</string>
+    <string name="active_workout_rest_title">Przerwa</string>
+    <string name="active_workout_rest_skip">Pomiń</string>
+    <string name="active_workout_prev_ex">Poprzednie</string>
+    <string name="active_workout_next_ex">Następne</string>
+    <string name="active_workout_finish">Zakończ</string>
+    <string name="active_workout_summary_title">Podsumowanie treningu</string>
+    <string name="active_workout_save_finish">Zapisz trening</string>
+    <string name="active_workout_completed_sets">Wykonane serie: %1$d</string>
+    <string name="active_workout_total_volume">Objętość: %1$d kg</string>
+
+    <!-- Dashboard: Kroki -->
+    <string name="dashboard_steps_title">Kroki (Suunto / Health)</string>
+    <string name="dashboard_steps_goal">Cel: %1$d</string>
+
+    <!-- Ustawienia: Health Connect -->
+    <string name="settings_hc_section">Integracje · Health Connect</string>
+    <string name="settings_hc_desc">Importuje dzienne kroki i treningi z zegarka Suunto oraz pomiary wagi z wagi VitaFit (bezpośrednio lub przez Google Fit).</string>
+    <string name="settings_hc_status_connected">Połączono · uprawnienia aktywne</string>
+    <string name="settings_hc_status_needed">Wymagane uprawnienia Health Connect</string>
+    <string name="settings_hc_status_unavailable">Health Connect jest niedostępny na tym urządzeniu</string>
+    <string name="settings_hc_btn_connect">Połącz z Health Connect</string>
+    <string name="settings_hc_btn_sync">Synchronizuj (14 dni)</string>
+    <string name="settings_hc_syncing">Synchronizacja…</string>
+    <string name="settings_hc_sync_result">Zsynchronizowano: %1$d treningów, %2$d wag, %3$d dni kroków</string>
+    <string name="settings_hc_sync_error">Błąd synchronizacji: %1$s</string>
+    <string name="settings_steps_goal_label">Kroki dziennie</string>
+
+    <!-- Ustawienia: Powiadomienia (WorkManager) -->
+    <string name="settings_notif_section">Powiadomienia cykliczne</string>
+    <string name="settings_notif_weekly_title">Podsumowanie tygodnia</string>
+    <string name="settings_notif_weekly_desc">Niedziela 19:00 · przypomnienie o raporcie Markdown</string>
+    <string name="settings_notif_monthly_title">Check-in miesięczny i zdjęcia</string>
+    <string name="settings_notif_monthly_desc">Co 30 dni · sesja sylwetkowa i podsumowanie miesiąca</string>
+    <string name="settings_notif_daily_title">Nawyki dzienne (woda i suplementy)</string>
+    <string name="settings_notif_daily_desc">Codziennie ok. 18:00 · szybkie uzupełnienie dnia</string>
+
+    <!-- Treść powiadomień systemowych -->
+    <string name="notif_channel_name">Przypomnienia FitLog</string>
+    <string name="notif_weekly_title">Czas na podsumowanie tygodnia</string>
+    <string name="notif_weekly_body">Sprawdź wykresy progresu i wygeneruj tygodniowy raport Markdown.</string>
+    <string name="notif_monthly_title">Miesięczny check-in sylwetki</string>
+    <string name="notif_monthly_body">Zrób nową sesję zdjęciową (Przód/Bok/Tył) i zobacz swój timelapse.</string>
+    <string name="notif_daily_title">Uzupełnij dzisiejsze nawyki</string>
+    <string name="notif_daily_body">Pamiętaj o nawodnieniu, suplementach i wpisaniu posiłków.</string>
+
+    <!-- Backup / Restore i Edycja -->
+    <string name="settings_backup_export">Eksportuj kopię (.json)</string>
+    <string name="settings_backup_import">Przywróć z kopii (.json)</string>
+    <string name="settings_backup_exported">Zapisano kopię zapasową</string>
+    <string name="settings_backup_imported">Przywrócono dane z kopii</string>
+    <string name="settings_backup_error">Błąd operacji kopii: %1$s</string>
+    <string name="common_date">Data</string>
+    <string name="common_edit">Edytuj</string>
+    <string name="edit_meal_title">Edytuj posiłek</string>
+    <string name="edit_measurement_title">Edytuj pomiar</string>
+    <string name="edit_workout_title">Edytuj trening</string>
+
+    <!-- Eksport Timelapse MP4 -->
+    <string name="timelapse_export_mp4">Eksportuj wideo (MP4)</string>
+    <string name="timelapse_exporting">Generowanie MP4 (%1$d/%2$d)…</string>
+    <string name="timelapse_export_error">Nie udało się wygenerować wideo: %1$s</string>
+
+    <!-- Skaner kodów kreskowych -->
+    <string name="barcode_scan_btn">Skanuj kod</string>
+    <string name="barcode_scanner_title">Zeskanuj kod kreskowy</string>
+    <string name="barcode_scanner_hint">Skieruj aparat na kod kreskowy z opakowania produktu</string>
+    <string name="barcode_searching">Pobieranie danych produktu…</string>
+    <string name="barcode_not_found">Nie znaleziono produktu o kodzie %1$s w Open Food Facts</string>
+
+    <!-- Analityka 1RM i PR -->
+    <string name="strength_analytics_title">Analityka siłowa · 1RM i PR</string>
+    <string name="strength_analytics_empty">Dodaj treningi siłowe z ciężarem, aby śledzić szacowane 1RM i rekordy PR.</string>
+    <string name="strength_pr_weight">Rekord ciężaru (PR)</string>
+    <string name="strength_est_1rm">Szacowane 1RM</string>
+    <string name="strength_best_set">Najlepsza seria</string>
+
+    <string name="session_no_pose_in_ref">Brak wykrytej sylwetki na poprzednim zdjęciu — dopasuj do nakładki</string>
 </resources>

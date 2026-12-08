@@ -113,6 +113,29 @@ class DietViewModel(private val repository: FitLogRepository) : ViewModel() {
         viewModelScope.launch { repository.deleteMealTemplate(template) }
     }
 
+    fun selectDate(date: LocalDate) {
+        if (!date.isAfter(LocalDate.now())) {
+            selectedDate.value = date
+        }
+    }
+
+    fun updateMeal(entry: MealEntry, name: String, hour: Int, minute: Int, kcal: Int, p: Int, c: Int, f: Int) {
+        if (name.isBlank()) return
+        val mins = hour.coerceIn(0, 23) * 60 + minute.coerceIn(0, 59)
+        viewModelScope.launch {
+            repository.updateMeal(
+                entry.copy(
+                    name = name.trim(),
+                    timeMinutesOfDay = mins,
+                    kcal = kcal.coerceAtLeast(0),
+                    proteinG = p.coerceAtLeast(0),
+                    carbsG = c.coerceAtLeast(0),
+                    fatG = f.coerceAtLeast(0)
+                )
+            )
+        }
+    }
+
     companion object {
         fun factory(repository: FitLogRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {

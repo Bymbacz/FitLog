@@ -55,11 +55,29 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.datastore.preferences)
     // Room (SQLite)
-    val roomVersion = "2.8.5"
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     // ViewModel dla Compose
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // CameraX (aparat + analiza obrazu w czasie rzeczywistym)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+
+    // Google ML Kit Pose Detection (offline dopasowanie sylwetki i gest ręki)
+    implementation(libs.pose.detection)
+
+    // Coil (płynne ładowanie lokalnych zdjęć i URI z galerii)
+    implementation(libs.coil.compose)
+    // Android Health Connect (Suunto + VitaFit)
+    implementation(libs.androidx.connect.client)
+
+    // WorkManager (cykliczne powiadomienia w tle)
+    implementation(libs.androidx.work.runtime.ktx)
+    // ML Kit Barcode Scanning (skaner kodów kreskowych pod Open Food Facts)
+    implementation(libs.barcode.scanning)
 }

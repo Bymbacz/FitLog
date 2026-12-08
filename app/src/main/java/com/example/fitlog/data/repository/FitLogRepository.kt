@@ -8,7 +8,11 @@ class FitLogRepository(private val dao: FitLogDao) {
     fun observeMealsForDay(epochDay: Long): Flow<List<MealEntry>> =
         dao.observeMealsForDay(epochDay)
 
-    suspend fun addMeal(entry: MealEntry, saveAsTemplate: Boolean) {
+    suspend fun addMeal(
+        entry: MealEntry,
+        saveAsTemplate: Boolean,
+        templateBlocks: Set<MealBlock> = setOf(entry.block)
+    ) {
         dao.insertMeal(entry)
         if (saveAsTemplate) {
             dao.insertMealTemplate(
@@ -17,7 +21,8 @@ class FitLogRepository(private val dao: FitLogDao) {
                     kcal = entry.kcal,
                     proteinG = entry.proteinG,
                     carbsG = entry.carbsG,
-                    fatG = entry.fatG
+                    fatG = entry.fatG,
+                    allowedBlocks = templateBlocks.ifEmpty { setOf(entry.block) }
                 )
             )
         }
@@ -63,4 +68,11 @@ class FitLogRepository(private val dao: FitLogDao) {
             dao.insertSupplementLog(SupplementLog(dateEpochDay = epochDay, supplementId = supplementId))
         }
     }
+
+    suspend fun updateSteps(epochDay: Long, steps: Int) {
+        val current = dao.getDailyHabitsOnce(epochDay) ?: DailyHabits(dateEpochDay = epochDay)
+        dao.upsertDailyHabits(current.copy(stepsCount = steps.coerceAtLeast(0)))
+    }
+
+    suspend fun updateMeal(entry: MealEntry) = dao.insertMeal(entry)
 }

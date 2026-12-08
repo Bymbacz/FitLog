@@ -4,11 +4,11 @@
 Aplikacja mobilna na system Android wspierająca codzienne monitorowanie treningów, diety, nawyków oraz postępów sylwetkowych z możliwością błyskawicznego eksportu wszystkich zebranych danych do formatu **Markdown** (np. do własnych notatek, archiwizacji lub przesłania podsumowania do dietetyka/trenera).
 
 Główne założenia użytkowe:
-- **Rejestracja i import aktywności:** zapisywanie treningów siłowych (ćwiczenia, serie, powtórzenia, ciężar, podgląd wyniku z poprzedniej sesji) oraz pływackich/cardio (dystans, długość basenu, styl, automatyczne przeliczanie długości i tempa na 100 m, kalorie), a także możliwość importu sesji treningowych i dziennej aktywności z zegarka sportowego (Suunto).
-- **Moduł żywieniowy:** zapis posiłków w blokach (Śniadanie, Obiad, Kolacja, Przekąski) z automatycznym znacznikiem godziny (z opcją ręcznej edycji) oraz lokalną bazą własnych posiłków do szybkiego dodawania.
-- **Interaktywne statystyki i wykresy progresu:** animowane wykresy masy ciała, obwodów, częstotliwości treningów, spalonych kalorii i postępu wyników z możliwością filtrowania po rodzaju aktywności (Wszystkie, Siłownia, Basen), zakresie czasu (7d / 30d / 90d) oraz płynnego przełączania widoków.
-- **Nawyki i dokumentacja wizualna (Timelapse):** śledzenie nawodnienia i suplementacji, bezpieczne przechowywanie zdjęć sylwetki w prywatnym magazynie aplikacji, porównanie „Przed / Po” oraz podsumowanie postępów w formie timelapse.
-- **Eksport Markdown (1 kliknięcie):** generowanie kompletnego raportu (dieta, treningi, pomiary, statystyki) z wybranego zakresu dat do schowka lub pliku `.md`.
+- **Rejestracja i import aktywności:** katalog 10 dyscyplin (m.in. siłownia, basen, ścianka wspinaczkowa, bieganie, łyżwy, narty, rower, góry) z ulubionymi i presetami sesji, **kreator planów siłowych** oraz pełnoekranowy **tryb aktywnego treningu krok po kroku** ze stoperem przerw i podglądem poprzednich wyników.
+- **Moduł żywieniowy i skaner kodów:** zapis posiłków w 4 blokach z edytowalną godziną, pełnoekranowa wyszukiwarka z kategoriami, lokalna polska baza produktów bazowych, wyszukiwanie online w **Open Food Facts PL** oraz **skaner kodów kreskowych** (CameraX + ML Kit).
+- **Interaktywne statystyki i analityka 1RM/PR:** animowane wykresy masy ciała, obwodów, częstotliwości, spalonych kalorii i progresu, rozwijany filtr wielu dyscyplin oraz moduł analityki siłowej wyliczający szacowane **1RM (wzór Epleya)** i rekordy życiowe (**PR**).
+- **Nawyki i inteligentna sesja zdjęciowa (Timelapse):** śledzenie nawodnienia i suplementacji, prywatny magazyn zdjęć (WebP) lub podpinanie zdjęć z galerii bez dublowania plików, prowadzona sesja `Przód → Bok → Tył` z **Ghost Overlay**, automatycznym dopasowaniem pozy (**ML Kit Pose Detection**) i wyzwalaniem gestem lub głosem, suwak „Przed / Po”, odtwarzacz timelapse oraz **eksport wideo do MP4**.
+- **Personalizacja, integracje i bezpieczeństwo danych:** 4 motywy kolorystyczne (Dark / AMOLED / Ocean / Light), własne cele dzienne, integracja z **Android Health Connect** (kroki i treningi z Suunto, waga z VitaFit), cykliczne powiadomienia (**WorkManager**), eksport raportu **Markdown** jednym kliknięciem oraz pełna kopia zapasowa i przywracanie bazy (**JSON**).
 
 ---
 
@@ -16,13 +16,13 @@ Główne założenia użytkowe:
 
 | Warstwa | Technologia |
 |---|---|
-| **Język i UI** | Kotlin, Jetpack Compose, Material 3 (Dark Mode First) |
+| **Język i UI** | Kotlin, Jetpack Compose, Material 3 (4 motywy: Dark / AMOLED / Ocean / Light), lokalizacja `strings.xml` (PL/EN) |
 | **Architektura** | MVVM + Repository Pattern, ręczne DI (`AppContainer`), Kotlin Coroutines & StateFlow |
-| **Lokalna baza danych** | Room (SQLite) z KSP — pełne działanie offline |
+| **Lokalna baza danych i ustawienia** | Room v7 (SQLite z indeksami i KSP) + Jetpack DataStore Preferences — pełne działanie offline |
 | **Wykresy i analityka** | Autorskie animowane wykresy liniowe i słupkowe na natywnym Jetpack Compose `Canvas` |
-| **Aparat i media** | CameraX + prywatny katalog aplikacji (`filesDir`) |
-| **Integracje (zegarek / waga)** | Android Health Connect (import treningów i kroków z Suunto App oraz pomiarów z wagi VitaFit) |
-| **Powiadomienia** | WorkManager (cykliczne raporty i przypomnienia) |
+| **Aparat, AI i wideo** | CameraX + Google ML Kit (Pose Detection, Barcode Scanning), Coil, natywny koder `MediaCodec` + `MediaMuxer` (eksport MP4) |
+| **API zewnętrzne** | Open Food Facts (Search-a-licious + API v2) — zapytania online na żądanie bez zaśmiecania pamięci urządzenia |
+| **Integracje i tło** | Android Health Connect (Suunto + VitaFit), WorkManager, Android SpeechRecognizer, Storage Access Framework (backup JSON) |
 
 ---
 
@@ -30,20 +30,21 @@ Główne założenia użytkowe:
 
 | Priorytet | Funkcjonalność | Status |
 |---|---|---|
-| **MUST** | Nowoczesny interfejs w trybie ciemnym (Dark Mode) z 4 głównymi ekranami (Dziś, Trening, Dieta, Progres) | Zrobione |
-| **MUST** | Lokalna baza danych Room (SQLite) dla treningów, posiłków, nawyków i pomiarów ciała | Zrobione |
-| **MUST** | Ekran główny (Dziś): bilans kalorii i makroskładników, szybki licznik wody (+250 / +500 ml) oraz checklista suplementów | Zrobione |
-| **MUST** | Moduł diety: bloki posiłków z automatyczną godziną (edytowalną) + własna baza zapisanych posiłków | Zrobione |
+| **MUST** | Interfejs w trybie ciemnym (z opcją motywów i trybu jasnego) oraz 4 głównymi ekranami (Dziś, Trening, Dieta, Progres) | Zrobione |
+| **MUST** | Lokalna baza danych Room (SQLite) dla treningów, posiłków, nawyków, pomiarów, planów siłowych i zdjęć | Zrobione |
+| **MUST** | Ekran główny (Dziś): bilans kalorii i makroskładników, szybki licznik wody (+250 / +500 ml), kroki oraz checklista suplementów | Zrobione |
+| **MUST** | Moduł diety: bloki posiłków z edytowalną godziną, wyszukiwarka z kategoriami oraz własna baza zapisanych posiłków | Zrobione |
 | **MUST** | Rejestr treningów siłowych (serie, powtórzenia, ciężar, objętość, podpowiedź poprzedniego wyniku) oraz basenu (dystans, długości, tempo) | Zrobione |
-| **MUST** | Pomiary wagi i obwodów ciała + dynamiczne wykresy progresu (częstotliwość, kalorie, waga, obwody) z filtrowaniem i płynnym przełączaniem | Zrobione |
-| **MUST** | Zdjęcia sylwetki w prywatnym katalogu aplikacji + widok porównania „Przed / Po” i podgląd timelapse | Do zrobienia |
-| **MUST** | Kompletny eksport do Markdown (dzień / tydzień / miesiąc, wszystkie dane i podsumowania) — kopiowanie 1 kliknięciem do schowka i zapis `.md` | Do zrobienia |
-| **NICE** | Integracja z **Health Connect** — automatyczny import sesji treningowych i kroków z zegarka sportowego (Suunto) oraz wagi (VitaFit) | Planowane |
-| **NICE** | Powiadomienia cykliczne (WorkManager): przypomnienie o raporcie tygodniowym/miesięcznym i nawykach | Planowane |
-| **NICE** | Eksport podsumowania timelapse (miesiąc / rok) do pliku wideo MP4 lub GIF | Planowane |
-| **NICE** | Wyszukiwanie produktów w zewnętrznej bazie (Open Food Facts API) + skaner kodów kreskowych | Planowane |
-| **NICE** | Zaawansowana analityka siłowa (szacowane 1RM, rekordy życiowe PR) | Planowane |
-| **NICE** | Kopia zapasowa i przywracanie lokalnej bazy danych (JSON / `.db`) | Planowane |
+| **MUST** | Pomiary wagi i obwodów ciała + dynamiczne wykresy progresu z filtrowaniem i płynnym przełączaniem | Zrobione |
+| **MUST** | Zdjęcia sylwetki (prywatny magazyn WebP / linkowanie z galerii) + porównanie „Przed / Po” i odtwarzacz timelapse | Zrobione |
+| **MUST** | Kompletny eksport do Markdown (Dziś / 7 dni / 30 dni) — kopiowanie 1 kliknięciem do schowka i udostępnianie pliku `.md` | Zrobione |
+| **NICE** | Integracja z **Health Connect** — import sesji treningowych i kroków z zegarka Suunto oraz wagi z VitaFit (z deduplikacją) | Zrobione |
+| **NICE** | Powiadomienia cykliczne (**WorkManager**): przypomnienia o podsumowaniu tygodnia, miesiąca i nawykach | Zrobione |
+| **NICE** | Inteligentna sesja zdjęciowa: Ghost Overlay + dopasowanie pozy (**ML Kit Pose**) + wyzwalanie gestem/głosem + **eksport MP4** | Zrobione |
+| **NICE** | Wyszukiwanie produktów w **Open Food Facts PL** + **skaner kodów kreskowych** + polska baza starterowa offline | Zrobione |
+| **NICE** | Zaawansowana analityka siłowa (szacowane **1RM**, rekordy **PR**) + plany siłowe i **tryb aktywnego treningu** | Zrobione |
+| **NICE** | Pełna kopia zapasowa i przywracanie lokalnej bazy danych (**JSON**) + edycja wpisów i wybór daty wstecznej | Zrobione |
+| **NICE** | Rozbudowa UI/UX: Dieta 2.0 (wartości na 100g, producent, miary domowe), elastyczne napoje z kaloriami, auto-sync Health Connect, własne godziny powiadomień, Streak & Heatmapa, karta podsumowania miesiąca PNG | Planowane |
 
 ---
 
@@ -61,13 +62,21 @@ Główne założenia użytkowe:
 - Zbudowano moduł **Treningów**: rejestracja siłowni (z automatycznym podglądem ostatniego wyniku danego ćwiczenia i objętością) oraz basenu (wyliczanie długości basenu i tempa na 100 m) wraz z filtrami aktywności.
 - Zbudowano moduł **Progresu**: zapis pomiarów masy ciała i obwodów oraz autorski, animowany silnik wykresów na Compose `Canvas` (wykresy liniowe i słupkowe z filtrami czasu i aktywności oraz wskaźnikiem delty postępu).
 
-### Tydzień 3 (Plan)
-- Implementacja generatora raportów **Markdown** (wybór zakresu dat, kopiowanie do schowka jednym kliknięciem, eksport pliku `.md`).
-- Implementacja modułu **zdjęć sylwetki** (CameraX, prywatny magazyn plików, porównanie „Przed / Po”, odtwarzacz timelapse).
+### Tydzień 3 (Środa — Domknięcie MVP, Treningi 2.0, AI Kamera, Integracje i Backup)
+- **UI i Ustawienia (DataStore):** wdrożono ekran Ustawień (4 motywy kolorystyczne, edycja celów dziennych), klikalny kalendarz z przyciskiem „Dzisiaj”, odchudzony dolny pasek nawigacji oraz poprawki układu na kompaktowych ekranach (Samsung S24).
+- **Eksport Markdown i Dieta PL:** dodano generator raportów `.md` (schowek + `FileProvider`), pełnoekranową wyszukiwarkę posiłków z przypisaniem do kategorii, polską bazę starterową, integrację z **Open Food Facts PL** (Search-a-licious + API v2) oraz **skaner kodów kreskowych** (ML Kit).
+- **Moduł Sylwetki i MP4:** wdrożono 3 zakładki na ekranie Progres, kompresję zdjęć WebP (1920 px) i bezduplikatowe podpinanie zdjęć z galerii, prowadzoną sesję zdjęciową (`Przód / Bok / Tył`) z **Ghost Overlay**, **ML Kit Pose Matching** (z poprawką lustrzanego odbicia przedniej kamery), wyzwalaczem gestem i głosem, suwak „Przed / Po”, odtwarzacz timelapse oraz natywny **eksport wideo MP4** (`MediaCodec` + `MediaMuxer`).
+- **Treningi 2.0 i Analityka 1RM/PR:** rozszerzono katalog do 10 dyscyplin (z ulubionymi, presetami i rozwijanym filtrem wielokrotnego wyboru), dodano polską bazę ćwiczeń, kreator planów siłowych, **tryb aktywnego treningu krok po kroku** ze stoperem przerw oraz kartę progresu **1RM i PR**.
+- **Health Connect, WorkManager i Backup:** podpięto import kroków/treningów (Suunto) i wagi (VitaFit) z deduplikacją po `externalId`, dodano cykliczne powiadomienia w tle, edycję zapisanych wpisów z datą wsteczną oraz eksport/import całej bazy do pliku **JSON** (Room v7).
+
+### Kolejny etap (Plan — Pakiety usprawnień UX i analityki)
+- **Pakiet 1:** poprawa płynności przejść między ekranami, naprawienie ujemnej osi Y i uciętych etykiet wykresów, rozwijany selektor zakresu czasu (`7d / 30d / 90d / 6M / Rok / Całość`), realistyczna delta i 7-dniowy trend wagi.
+- **Pakiet 2:** elastyczne nawodnienie (dowolna objętość, kawa/herbata z kaloriami), ręczna edycja kroków, auto-synchronizacja Health Connect oraz wybór własnych godzin powiadomień (w tym koniec miesiąca kalendarzowego).
+- **Pakiety 3–5:** Dieta 2.0 (wartości na 100g/ml, producent, miary domowe, kopiowanie z wczoraj), personalizowane PR i wykresy per dyscyplina (wspinaczka, kalistenika, basen), system motywacji (**Streak & Heatmapa**), karta podsumowania miesiąca PNG oraz szlify wydaniowe.
 
 ---
 
 ## Uruchomienie projektu
 1. Sklonuj repozytorium i otwórz w **Android Studio** (wersja wspierająca Kotlin DSL / Compose).
 2. Zsynchronizuj zależności Gradle (`Sync Project with Gradle Files`).
-3. Uruchom konfigurację `app` na emulatorze lub fizycznym urządzeniu z systemem **Android 8.0 (API 26)** lub nowszym.
+3. Uruchom konfigurację `app` na fizycznym urządzeniu (zalecane dla aparatu CameraX i Health Connect) lub emulatorze z systemem **Android 8.0 (API 26)** lub nowszym.

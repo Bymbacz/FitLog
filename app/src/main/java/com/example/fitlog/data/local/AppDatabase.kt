@@ -16,16 +16,20 @@ import androidx.room.TypeConverters
         WorkoutSession::class,
         StrengthSet::class,
         SwimmingDetail::class,
-        BodyMeasurement::class
+        BodyMeasurement::class,
+        ProgressPhoto::class,
+        WorkoutPlan::class,
+        WorkoutPlanExercise::class
     ],
-    version = 3,
+    version = 7,
     exportSchema = false
 )
-@TypeConverters(FitLogConverters::class, WorkoutConverters::class)
+@TypeConverters(FitLogConverters::class, WorkoutConverters::class, PhotoConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun fitLogDao(): FitLogDao
     abstract fun workoutDao(): WorkoutDao
     abstract fun progressDao(): ProgressDao
+    abstract fun photoDao(): PhotoDao
 
     companion object {
         @Volatile

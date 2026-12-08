@@ -17,6 +17,18 @@ class FitLogConverters {
 
     @TypeConverter
     fun toMealBlock(value: String): MealBlock = MealBlock.valueOf(value)
+
+    @TypeConverter
+    fun fromMealBlockSet(blocks: Set<MealBlock>): String =
+        blocks.joinToString(",") { it.name }
+
+    @TypeConverter
+    fun toMealBlockSet(raw: String): Set<MealBlock> =
+        if (raw.isBlank()) {
+            MealBlock.entries.toSet()
+        } else {
+            raw.split(",").mapNotNull { runCatching { MealBlock.valueOf(it) }.getOrNull() }.toSet()
+        }
 }
 
 @Entity(tableName = "meal_entries")
@@ -45,7 +57,8 @@ data class MealTemplate(
     val kcal: Int,
     val proteinG: Int,
     val carbsG: Int,
-    val fatG: Int
+    val fatG: Int,
+    val allowedBlocks: Set<MealBlock> = MealBlock.entries.toSet()
 )
 
 @Entity(tableName = "daily_habits")

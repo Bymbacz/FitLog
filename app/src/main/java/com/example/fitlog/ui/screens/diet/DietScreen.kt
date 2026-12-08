@@ -1,8 +1,8 @@
 package com.example.fitlog.ui.screens.diet
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -14,20 +14,24 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.fitlog.R
 import com.example.fitlog.data.local.MealBlock
 import com.example.fitlog.data.local.MealEntry
-import com.example.fitlog.data.local.MealTemplate
-import com.example.fitlog.ui.components.*
-import java.time.LocalTime
+import com.example.fitlog.ui.components.DateSwitcherBar
+import com.example.fitlog.ui.components.FitCard
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DietScreen(viewModel: DietViewModel) {
+fun DietScreen(
+    viewModel: DietViewModel,
+    onOpenAddMeal: (epochDay: Long, block: MealBlock) -> Unit
+) {
     val state by viewModel.uiState.collectAsState()
-    var activeBlockForSheet by remember { mutableStateOf<MealBlock?>(null) }
+    var mealToEdit by remember { mutableStateOf<MealEntry?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -38,11 +42,11 @@ fun DietScreen(viewModel: DietViewModel) {
             DateSwitcherBar(
                 selectedDate = state.selectedDate,
                 onPreviousDay = { viewModel.shiftDay(-1) },
-                onNextDay = { viewModel.shiftDay(1) }
+                onNextDay = { viewModel.shiftDay(1) },
+                onDateSelected = { viewModel.selectDate(it) }
             )
         }
 
-        // Pasek szybkiego podsumowania dnia
         item {
             FitCard(contentPadding = PaddingValues(14.dp)) {
                 Row(
@@ -57,30 +61,25 @@ fun DietScreen(viewModel: DietViewModel) {
             }
         }
 
-        // Bloki posiłków (Śniadanie, Obiad, Kolacja, Przekąski)
         items(MealBlock.entries) { block ->
             val meals = state.mealsByBlock[block].orEmpty()
             MealBlockCard(
                 block = block,
                 meals = meals,
-                onAddClick = { activeBlockForSheet = block },
+                onAddClick = { onOpenAddMeal(state.selectedDate.toEpochDay(), block) },
+                onEditMeal = { mealToEdit = it },
                 onDeleteMeal = { viewModel.deleteMeal(it) }
             )
         }
     }
 
-    activeBlockForSheet?.let { block ->
-        AddMealBottomSheet(
-            block = block,
-            templates = state.templates,
-            onDismiss = { activeBlockForSheet = null },
-            onQuickAddTemplate = { template ->
-                viewModel.quickAddFromTemplate(block, template)
-                activeBlockForSheet = null
-            },
-            onSaveMeal = { name, hour, minute, kcal, protein, carbs, fat, saveTemplate ->
-                viewModel.addMeal(block, name, hour, minute, kcal, protein, carbs, fat, saveTemplate)
-                activeBlockForSheet = null
+    mealToEdit?.let { meal ->
+        EditMealSheet(
+            meal = meal,
+            onDismiss = { mealToEdit = null },
+            onSave = { name, hour, minute, kcal, p, c, f ->
+                viewModel.updateMeal(meal, name, hour, minute, kcal, p, c, f)
+                mealToEdit = null
             }
         )
     }
@@ -107,6 +106,7 @@ private fun MealBlockCard(
     block: MealBlock,
     meals: List<MealEntry>,
     onAddClick: () -> Unit,
+    onEditMeal: (MealEntry) -> Unit,
     onDeleteMeal: (MealEntry) -> Unit
 ) {
     val blockKcal = meals.sumOf { it.kcal }
@@ -146,7 +146,9 @@ private fun MealBlockCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onEditMeal(meal) }
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -181,14 +183,14 @@ private fun MealBlockCard(
                     IconButton(onClick = { onDeleteMeal(meal) }, modifier = Modifier.size(32.dp)) {
                         Icon(
                             Icons.Rounded.DeleteOutline,
-                            contentDescription = "Usuń posiłek",
+                            contentDescription = stringResource(R.string.common_delete),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
                 if (idx < meals.lastIndex) {
-                    HorizontalDivider(color = CardBorderColor, thickness = 0.7.dp)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.7.dp)
                 }
             }
         }
@@ -197,27 +199,23 @@ private fun MealBlockCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddMealBottomSheet(
-    block: MealBlock,
-    templates: List<MealTemplate>,
+private fun EditMealSheet(
+    meal: MealEntry,
     onDismiss: () -> Unit,
-    onQuickAddTemplate: (MealTemplate) -> Unit,
-    onSaveMeal: (String, Int, Int, Int, Int, Int, Int, Boolean) -> Unit
+    onSave: (String, Int, Int, Int, Int, Int, Int) -> Unit
 ) {
-    val now = remember { LocalTime.now() }
-    var name by remember { mutableStateOf("") }
-    var hourText by remember { mutableStateOf("%02d".format(now.hour)) }
-    var minuteText by remember { mutableStateOf("%02d".format(now.minute)) }
-    var kcalText by remember { mutableStateOf("") }
-    var proteinText by remember { mutableStateOf("") }
-    var carbsText by remember { mutableStateOf("") }
-    var fatText by remember { mutableStateOf("") }
-    var saveAsTemplate by remember { mutableStateOf(false) }
+    val initHour = (meal.timeMinutesOfDay / 60).coerceIn(0, 23)
+    val initMinute = (meal.timeMinutesOfDay % 60).coerceIn(0, 59)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    var name by remember(meal.id) { mutableStateOf(meal.name) }
+    var hourText by remember(meal.id) { mutableStateOf("%02d".format(initHour)) }
+    var minuteText by remember(meal.id) { mutableStateOf("%02d".format(initMinute)) }
+    var kcalText by remember(meal.id) { mutableStateOf(meal.kcal.toString()) }
+    var proteinText by remember(meal.id) { mutableStateOf(meal.proteinG.toString()) }
+    var carbsText by remember(meal.id) { mutableStateOf(meal.carbsG.toString()) }
+    var fatText by remember(meal.id) { mutableStateOf(meal.fatG.toString()) }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -226,27 +224,9 @@ private fun AddMealBottomSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Dodaj do: ${block.label}",
+                text = stringResource(R.string.edit_meal_title),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
             )
-
-            // Szybkie dodawanie z własnej bazy szablonów
-            if (templates.isNotEmpty()) {
-                Text(
-                    text = "TWOJA BAZA POSIŁKÓW (1 KLIKNIĘCIE)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(templates) { template ->
-                        AssistChip(
-                            onClick = { onQuickAddTemplate(template) },
-                            label = { Text("${template.name} · ${template.kcal} kcal") },
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                    }
-                }
-            }
 
             OutlinedTextField(
                 value = name,
@@ -256,25 +236,19 @@ private fun AddMealBottomSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Automatyczna godzina z możliwością edycji
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = hourText,
                     onValueChange = { if (it.length <= 2) hourText = it.filter(Char::isDigit) },
-                    label = { Text("Godzina") },
+                    label = { Text("Godz.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
-                Text(":", fontWeight = FontWeight.Bold)
                 OutlinedTextField(
                     value = minuteText,
                     onValueChange = { if (it.length <= 2) minuteText = it.filter(Char::isDigit) },
-                    label = { Text("Minuta") },
+                    label = { Text("Min.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
@@ -285,14 +259,11 @@ private fun AddMealBottomSheet(
                     label = { Text("Kcal") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.weight(1.4f)
+                    modifier = Modifier.weight(1.3f)
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = proteinText,
                     onValueChange = { proteinText = it.filter(Char::isDigit) },
@@ -319,25 +290,16 @@ private fun AddMealBottomSheet(
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = saveAsTemplate, onCheckedChange = { saveAsTemplate = it })
-                Text(
-                    text = "Zapisz w mojej bazie posiłków na przyszłość",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-
             Button(
                 onClick = {
-                    onSaveMeal(
+                    onSave(
                         name,
-                        hourText.toIntOrNull() ?: now.hour,
-                        minuteText.toIntOrNull() ?: now.minute,
+                        hourText.toIntOrNull() ?: initHour,
+                        minuteText.toIntOrNull() ?: initMinute,
                         kcalText.toIntOrNull() ?: 0,
                         proteinText.toIntOrNull() ?: 0,
                         carbsText.toIntOrNull() ?: 0,
-                        fatText.toIntOrNull() ?: 0,
-                        saveAsTemplate
+                        fatText.toIntOrNull() ?: 0
                     )
                 },
                 enabled = name.isNotBlank(),
@@ -346,7 +308,7 @@ private fun AddMealBottomSheet(
                     .height(50.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text("Zapisz posiłek", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold)
             }
         }
     }
