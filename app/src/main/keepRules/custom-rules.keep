@@ -1,0 +1,29 @@
+# Enumy używane przez valueOf() w nawigacji, Room, DataStore i backupie JSON
+-keep enum com.example.fitlog.** { *; }
+
+# Workery WorkManagera (tworzone przez refleksję)
+-keep class com.example.fitlog.data.notifications.ReminderWorker { *; }
+-keep class com.example.fitlog.data.health.HealthSyncWorker { *; }
+-keep class * extends androidx.work.CoroutineWorker { *; }
+
+# Encje i konwertery Room
+-keep class com.example.fitlog.data.local.** { *; }
+
+# ML Kit + wewnętrzne pakiety MediaPipe / Pose / Barcode (JNI)
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.mediapipe.** { *; }
+-keep class com.google.android.gms.vision.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_mediapipe.** { *; }
+-keep class com.google.android.gms.internal.mlkit_** { *; }
+
+# Zachowanie WSZYSTKICH metod native (również nieużywanych z Kotlina) dla JNI_OnLoad
+-keepclasseswithmembers,includedescriptorclasses class * {
+    native <methods>;
+}
+
+# Health Connect i wyciszenie zbędnych ostrzeżeń
+-keep class androidx.health.connect.** { *; }
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.odml.**
+-dontwarn androidx.health.connect.**
+-dontwarn kotlinx.coroutines.**

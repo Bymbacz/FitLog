@@ -56,6 +56,25 @@ import com.example.fitlog.ui.screens.workout.ActiveWorkoutScreen
 import com.example.fitlog.ui.screens.workout.WorkoutScreen
 import com.example.fitlog.ui.screens.workout.WorkoutViewModel
 import java.time.LocalDate
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 sealed class BottomNavItem(val route: String, val label: String, val icon: ImageVector) {
     data object Dashboard : BottomNavItem("dashboard", "Dziś", Icons.Rounded.Home)
@@ -151,23 +170,11 @@ fun MainAppShell(appContainer: AppContainer) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp
-                        ) {
-                            items.forEach { item ->
-                                NavigationBarItem(
-                                    selected = currentRoute == item.route,
-                                    onClick = { navigateToTab(item.route) },
-                                    icon = { Icon(item.icon, contentDescription = item.label) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer
-                                    )
-                                )
-                            }
-                        }
+                        SlimEdgeBottomBar(
+                            items = items,
+                            currentRoute = currentRoute,
+                            onSelect = { navigateToTab(it.route) }
+                        )
                     }
                 ) { innerPadding ->
                     NavHost(
@@ -363,5 +370,76 @@ private fun SubScreenContainer(content: @Composable () -> Unit) {
             .navigationBarsPadding()
     ) {
         content()
+    }
+}
+
+// =====================================================================
+// WARIANT 1: Smukły pasek krawędziowy (54 dp) — styl Instagram / Hevy
+// =====================================================================
+@Composable
+private fun SlimEdgeBottomBar(
+    items: List<BottomNavItem>,
+    currentRoute: String?,
+    onSelect: (BottomNavItem) -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                thickness = 0.6.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .height(54.dp)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { item ->
+                    val selected = currentRoute == item.route
+                    val iconColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                        },
+                        label = "SlimIconColor"
+                    )
+                    val indicatorWidth by animateDpAsState(
+                        targetValue = if (selected) 16.dp else 0.dp,
+                        label = "SlimIndicatorWidth"
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onSelect(item) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.label,
+                            tint = iconColor,
+                            modifier = Modifier.size(23.dp)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .height(3.dp)
+                                .width(indicatorWidth)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
